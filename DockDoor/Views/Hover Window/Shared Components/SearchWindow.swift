@@ -846,7 +846,7 @@ struct SpacesBarView: View {
         let title = entry.title(mode: labels)
         let font = SpacesBarLayout.textFont
         let isFiltered = filteredSpace == entry.id
-        let showsFilterControl = isFiltered || filterControlSpace == entry.id
+        let showsFilterControl = entry.hasFilterableWindows && (isFiltered || filterControlSpace == entry.id)
         let filterControlState: Bool? = showsFilterControl ? isFiltered : nil
         let titleWidth = min(max(0, width - SpacesBarLayout.horizontalInset * 2 - (entry.isFullscreen ? SpacesBarLayout.fullscreenWidth : 0)), max(SpacesBarLayout.minimumLabelWidth, ceil(labelTextWidths[entry.id, default: 0]) + 2))
         let titleParts = SpacesBarLayout.titleParts(width: titleWidth, filtered: showsFilterControl, spacing: SpacesBarAppLayout.spacing)

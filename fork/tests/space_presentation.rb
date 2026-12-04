@@ -295,6 +295,9 @@ struct Entry {
  struct Destination {struct Space {let number:Int};let space:Space}
  var destination:Destination {.init(space:.init(number:Int(id)))}
  func filterLabel(mode:Bool)->String {"Space \(id)"}
+SWIFT
+intent_source += block(refresh_shared, '        var hasFilterableWindows:') + "\n"
+intent_source += <<~'SWIFT'
 }
 struct Section {var spaces:[Entry]}
 @MainActor final class FilterProbe {
@@ -324,8 +327,10 @@ intent_source += <<~'SWIFT'
   for _ in 0..<50 {p.updateSpaceFilter()}
   precondition(c.publications==count,"Same members must not republish or rebuild the grid")
   p.highlight(2);precondition(c.activeSpaceFilterID==nil,"A different highlight clears manual intent")
-  Defaults.automatic=true;p.resetSpaceFiltering();precondition(c.activeSpaceFilterID==2 && c.members==[])
-  let emptyCount=c.publications;for _ in 0..<50 {p.updateSpaceFilter()};precondition(c.activeSpaceFilterID==2 && c.members==[] && c.publications==emptyCount,"Empty automatic filters must stay applied without restoring the full grid")
+  p.applySpaceFilter(2);precondition(c.activeSpaceFilterID==nil && p.spaceFilterIntent.requested==nil,"Manual application must refuse an empty Space")
+  Defaults.automatic=true;p.resetSpaceFiltering();precondition(c.activeSpaceFilterID==nil && c.members==nil)
+  p.spacesBarSections[0].spaces[1].apps=[App(windowIdentities:[])];p.updateSpaceFilter()
+  let emptyCount=c.publications;for _ in 0..<50 {p.updateSpaceFilter()};precondition(c.activeSpaceFilterID==nil && c.members==nil && c.publications==emptyCount,"Empty Spaces and owner-only metadata must neither filter nor republish the grid")
   p.spacesBarSections[0].spaces[1].apps=[App(windowIdentities:[21])];p.updateSpaceFilter()
   precondition(c.activeSpaceFilterID==2 && c.members==[21],"A populated hovered Space updates automatic membership")
   p.clearSpaceFilter();p.updateSpaceFilter()
@@ -335,7 +340,7 @@ intent_source += <<~'SWIFT'
   p.clearSpaceFilter();p.highlight(nil);p.highlight(2);precondition(c.activeSpaceFilterID==2,"Genuine re-entry permits automatic filtering")
   Defaults.automatic=false;p.resetSpaceFiltering();precondition(c.activeSpaceFilterID==nil)
   p.applySpaceFilter(2);p.spacesBarSections[0].spaces[1].apps=[];p.updateSpaceFilter()
-  precondition(c.activeSpaceFilterID==2 && c.members==[] && p.spaceFilterIntent.requested==2,"Temporarily empty manual filters must stay applied")
+  precondition(c.activeSpaceFilterID==nil && c.members==nil && p.spaceFilterIntent.requested==2,"Temporarily empty Spaces must restore the invocation while retaining manual intent")
   p.spacesBarSections[0].spaces[1].apps=[App(windowIdentities:[22])];p.updateSpaceFilter()
   precondition(c.activeSpaceFilterID==2 && c.members==[22],"Manual filter updates after temporary emptiness")
   p.clearSpaceFilter();p.updateSpaceFilter();precondition(c.activeSpaceFilterID==nil)
@@ -454,7 +459,7 @@ abort 'Filter label/control must retain a fixed slot and full-size symbol geomet
 abort 'Filter symbols must render at 1.3 times the original point size without scaling the layout slot' unless control_region.include?('.font(.system(size: SpacesBarLayout.clearSymbolSize * 1.3))') && !control_region.include?('.scaleEffect(') && control_region.include?('.frame(width: SpacesBarLayout.minimumLabelWidth, height: ceil(')
 abort 'Filter control must share native title alignment outside Space dragging without deferred geometry' unless label_region.include?('.alignmentGuide(.spaceFilterLeading)') && control_region.include?('.alignmentGuide(.spaceFilterLeading)') && !pill_style.include?('GeometryReader') && !pill_style.include?('PreferenceValue') && pill_style.index('.highPriorityGesture(entry.isFullscreen') < pill_style.index('if let clearing = filterControlState')
 abort 'Filter label/control must use the reserved slot and shared animation policy' unless label_region.include?('.offset(x: titleParts.button + titleParts.spacing)') && label_region.include?('.previewControlVisibilityAnimation(') && control_region.include?('-SpacesBarLayout.minimumLabelWidth') && control_region.include?('PreviewControlAnimation.animation(') && control_region.include?('value: filterControlState')
-abort 'Filter control must toggle between explicit apply/clear, including empty Spaces' unless control_region.include?('clearing ? "xmark.circle.fill" : "magnifyingglass.circle.fill"') && control_region.include?('Button { if clearing { clearFilter() } else { applyFilter(entry.id) } }') && pill_style.include?('let showsFilterControl = isFiltered || filterControlSpace == entry.id')
+abort 'Only Spaces with real windows may offer the apply/clear filter control' unless control_region.include?('clearing ? "xmark.circle.fill" : "magnifyingglass.circle.fill"') && control_region.include?('Button { if clearing { clearFilter() } else { applyFilter(entry.id) } }') && pill_style.include?('let showsFilterControl = entry.hasFilterableWindows && (isFiltered || filterControlSpace == entry.id)')
 abort 'Filter changes must replace the whole constant-symbol button, with native slide/fade and immediate reduced-motion behavior' unless control_region.index('.buttonStyle(') < control_region.index('.id(clearing)') && control_region.include?('.offset(x: -SpacesBarLayout.minimumLabelWidth).combined(with: .opacity) : .identity') && control_region.include?('showAnimations && !reduceMotion') && !control_region.include?('.id(isFiltered)')
 abort 'Bar refresh must not recommit unchanged native scroll geometry' unless bar.include?('if view.scroller.contentSize != contentSize') && bar.include?('if view.hosting.frame != contentFrame')
 abort 'Space cards must share preview-card styling and centered labels' unless pill_style.include?('.previewCardChrome(') && pill_style.include?('hideBackground: hideCardBackground') && pill_style.include?('uniformCardRadius: uniformCardRadius') && !pill_style.include?('.materialPill(') && pill_style.include?('frame(width: titleWidth, height:')

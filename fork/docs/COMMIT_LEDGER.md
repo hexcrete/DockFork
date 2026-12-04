@@ -1526,4 +1526,12 @@ Production-helper matrix, action responsiveness, Quit/action accounting, linked 
 
 November 20 final review: user reports the policy works and authorizes review, commit and push. No blocking findings. Focused production-policy, action responsiveness, Quit/accounting, linked tiling, scripting, ownership and Space model checks pass again. Isolated inert batch/content fixtures also pass. Four changed Swift files pass formatting; diff checks pass. Runtime patch and installed binaries still match the user-tested signed artifact, and its exact development executable is running. No rebuild is required because review changes only documentation. Manual multi-display/fault coverage remains unclaimed. Ledger coverage ends at `27b7c03d9b821f27a1651122e00da99a5d52fc05`; record this policy commit's exact hash in the next update. No release.
 
-Current coverage ends at `a3fc35173e05381326fabca77a1ae30c608f765c`. Record the Action feedback position label and search commit in the next ledger update.
+## Action Feedback Setting Label
+
+| Commit | Purpose | Category | Changed files |
+|---|---|---|---:|
+| [`441915ad`](https://github.com/hexcrete/DockFork/commit/441915adbd5547e494d9a7946a59e08400bfca46) | Rename the position picker and its Settings search entry to Action feedback position. | Settings | 5 |
+
+Current coverage ends at `441915adbd5547e494d9a7946a59e08400bfca46`. The empty-Space filter follow-up is outside this committed boundary.
+
+Empty-Space filtering: the user reports the rebuilt behavior works. Focused Space model and filter checks, SwiftFormat and diff checks passed. The signed development build launched after retrying the initial launch, and its source and installed binaries matched at review. Native edge cases beyond the user's manual check were not rerun.

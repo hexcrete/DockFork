@@ -587,7 +587,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
 
     private func applySpaceFilter(_ id: CGSSpaceID) {
         guard windowSwitcherCoordinator.windowSwitcherActive, Defaults[.enableSpacesBar],
-              spacesBarSections.contains(where: { $0.spaces.contains(where: { $0.id == id }) })
+              spacesBarSections.contains(where: { $0.spaces.contains(where: { $0.id == id && $0.hasFilterableWindows }) })
         else { return }
         spaceFilterIntent.requested = id
         updateSpaceFilter()
@@ -608,6 +608,10 @@ final class SharedPreviewWindowCoordinator: NSPanel {
         }
         guard let entry = spacesBarSections.flatMap(\.spaces).first(where: { $0.id == id }) else {
             spaceFilterIntent.requested = nil
+            coordinator.setSpaceFilter(nil)
+            return
+        }
+        guard entry.hasFilterableWindows else {
             coordinator.setSpaceFilter(nil)
             return
         }
