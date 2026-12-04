@@ -28,7 +28,7 @@ Commit references identify fork implementation evidence, not self-contained upst
 | Selection and summary | Keybinds > Window Selection |
 | Auto Tile and linked resizing | Keybinds > Tiling: Auto Tile maximum rows/columns and Auto Tile only what fits share the existing section |
 | Space movement, numbering and cycle bindings | Keybinds > Spaces: one section, including the numbered-shortcut explanation and Allow Space-cycle shortcuts to open the switcher |
-| General action popups | Appearance > Action Feedback |
+| General action popups | Appearance > Action Feedback (Action feedback position appears when enabled) |
 | Mouse Followed Focus popup | Window Switcher > Behavior > Mouse follows focus > Show feedback popup; requires action feedback and a non-Never focus mode |
 | Spaces Bar behavior | Window Switcher > Spaces Bar |
 | Spaces Bar appearance | Appearance > Spaces Bar: Item Size, app icons, Labels, Fixed/Flexible and icon limits or Fixed width |

@@ -2573,7 +2573,7 @@ enum SettingsSearchCatalog {
         ),
         SettingsSearchItem(
             id: "gestures.actionFeedbackPosition",
-            title: String(localized: "Position:"),
+            title: String(localized: "Action feedback position"),
             keywords: ["feedback", "popup", "progress", "confirmation", "cursor"],
             tab: "Appearance",
             section: String(localized: "Action Feedback"),

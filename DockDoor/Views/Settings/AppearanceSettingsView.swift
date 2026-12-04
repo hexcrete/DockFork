@@ -135,7 +135,7 @@ private struct ActionFeedbackSettingsSection: View {
                 .settingsAnnotation("Show progress and results for window and Space actions. Selection changes and AppleScript actions remain silent.")
             if enabled {
                 SettingsDependentRows {
-                    Picker("Position:", selection: $position) {
+                    Picker("Action feedback position", selection: $position) {
                         ForEach(ActionFeedbackPosition.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
 
