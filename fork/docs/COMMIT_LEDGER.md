@@ -1543,3 +1543,11 @@ Empty-Space filtering: the user reports the rebuilt behavior works. Focused Spac
 | [`d8fabc38`](https://github.com/hexcrete/DockFork/commit/d8fabc380a95bf77b006b055c5ec5b48b47ae4a5) | Skip filtering empty Spaces while preserving navigation. | Fix | 7 |
 
 Verified continuation through `d8fabc380a95bf77b006b055c5ec5b48b47ae4a5`. The fork README now links to a standalone visual tour; its documentation commit belongs in the next ledger update.
+
+## Upstream Website and App Link
+
+| Commit | Purpose | Category | Changed files |
+|---|---|---|---:|
+| [`dd2d85fb`](https://github.com/hexcrete/DockFork/commit/dd2d85fb49de74aea2f96c2d1727d823da70426c) | Link the curated visual showcase from the fork README. | Documentation | 57 |
+
+First-parent ledger coverage ends at `dd2d85fb49de74aea2f96c2d1727d823da70426c`. Incoming upstream commits: `cec614a0` (website discovery pages), `65a66bae` (Pro link referral), and `7d19f06b` (website footer). Record the merge hash in the next update.
