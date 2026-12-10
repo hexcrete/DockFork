@@ -1551,3 +1551,11 @@ Verified continuation through `d8fabc380a95bf77b006b055c5ec5b48b47ae4a5`. The fo
 | [`dd2d85fb`](https://github.com/hexcrete/DockFork/commit/dd2d85fb49de74aea2f96c2d1727d823da70426c) | Link the curated visual showcase from the fork README. | Documentation | 57 |
 
 First-parent ledger coverage ends at `dd2d85fb49de74aea2f96c2d1727d823da70426c`. Incoming upstream commits: `cec614a0` (website discovery pages), `65a66bae` (Pro link referral), and `7d19f06b` (website footer). Record the merge hash in the next update.
+
+## NotProton Discovery Follow-up
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`2698ec4d`](https://github.com/hexcrete/DockFork/commit/2698ec4df78b18ec4df2ecfcbfe05a2cd0765fa8) | Merge upstream website updates and DockDoor Pro referral link. | Merge | 12 |
+
+Coverage ends at `2698ec4df78b18ec4df2ecfcbfe05a2cd0765fa8`. The follow-up recognizes NotProton Wine launchers, excludes Steam’s overlay helper from instance selection, and retains previews over their originating Dock tile. Focused Wine and hover checks passed; the user reports the rebuilt behavior works. Record the follow-up hash in the next ledger update.

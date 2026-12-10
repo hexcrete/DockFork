@@ -153,7 +153,10 @@ class MouseTrackingNSView: NSView {
         guard let originalDockItem = dockItemElement else { return false }
 
         if let applicationProcessIdentifier {
-            switch activeDockObserver.getDockItemAppStatusUnderMouse().status {
+            let hovered = activeDockObserver.getDockItemAppStatusUnderMouse()
+            // A launcher tile can represent a window owned by a different process.
+            if let item = hovered.dockItemElement, CFEqual(item, originalDockItem) { return true }
+            switch hovered.status {
             case let .success(app):
                 return app.processIdentifier == applicationProcessIdentifier
             case .notFound:

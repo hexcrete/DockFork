@@ -94,6 +94,8 @@ let wine = NSRunningApplication(bundleIdentifier:nil,executableURL:URL(fileURLWi
 let preloader = NSRunningApplication(bundleIdentifier:nil,executableURL:URL(fileURLWithPath:"/opt/wine/bin/wine64-preloader"))
 let helper = NSRunningApplication(bundleIdentifier:"com.codeweavers.CrossOverHelper.test",executableURL:nil)
 let native = NSRunningApplication(bundleIdentifier:"org.example.App",executableURL:nil)
+let runner = URL(fileURLWithPath:"/example/runner/lib/wine/x86_64-unix/wine.app/Contents/MacOS/wine")
+let notProton = NSRunningApplication(bundleIdentifier:"com.notproton.launcher.1151340",executableURL:runner)
 let unknown = NSRunningApplication(bundleIdentifier:nil,executableURL:URL(fileURLWithPath:"/opt/tools/other"))
 let spoofed = NSRunningApplication(bundleIdentifier:"org.example.App",executableURL:wine.executableURL)
 let game = WindowCandidateAttributes()
@@ -101,7 +103,11 @@ func accepted(_ app: NSRunningApplication, _ attributes: WindowCandidateAttribut
  WindowCandidateDiscriminator.isActualWindow(app:app,windowID:1,level:level,attributes:attributes)
 }
 let status = CGWindowLevelForKey(.statusWindow)+1, shielding = CGShieldingWindowLevel()+1
-for app in [wine,preloader,helper] {
+precondition(!WindowCandidateDiscriminator.isWineApplication(NSRunningApplication(bundleIdentifier:"org.example.App",executableURL:runner)))
+precondition(!WindowCandidateDiscriminator.isWineApplication(NSRunningApplication(bundleIdentifier:notProton.bundleIdentifier,executableURL:nil)))
+var unnamed = game; unnamed.title = nil
+precondition(!accepted(notProton,unnamed,0) && !accepted(notProton,unnamed,status))
+for app in [wine,preloader,helper,notProton] {
  for level in [status,status+1,shielding,shielding+1] {
   precondition(accepted(app,game,level))
   for frame in Displays.frames {

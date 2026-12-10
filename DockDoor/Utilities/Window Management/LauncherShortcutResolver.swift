@@ -73,7 +73,7 @@ enum LauncherShortcutResolver {
 
     static func runningApplications(forBundleAt url: URL, bundleIdentifier: String) -> [NSRunningApplication] {
         let direct = resolvingInPlaceReexecs(NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier))
-            .filter { owningShortcutBundleIdentifier(of: $0) == nil }
+            .filter { !isSteamOverlayHelper($0) && owningShortcutBundleIdentifier(of: $0) == nil }
         if direct.contains(where: { $0.activationPolicy == .regular }) {
             return direct
         }
@@ -102,8 +102,13 @@ enum LauncherShortcutResolver {
         guard let bundleIdentifier = app.bundleIdentifier, !bundleIdentifier.isEmpty else { return [app] }
         let owner = owningShortcutBundleIdentifier(of: app)
         let siblings = resolvingInPlaceReexecs(NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier))
-            .filter { owningShortcutBundleIdentifier(of: $0) == owner }
+            .filter { !isSteamOverlayHelper($0) && owningShortcutBundleIdentifier(of: $0) == owner }
         return siblings.isEmpty ? [app] : siblings
+    }
+
+    private static func isSteamOverlayHelper(_ app: NSRunningApplication) -> Bool {
+        app.bundleIdentifier == "com.valvesoftware.steam" && app.activationPolicy == .accessory &&
+            app.executableURL?.lastPathComponent == "gameoverlayui"
     }
 
     private static func shortcutInstances(at url: URL, shortcutBundleIdentifier: String, launchers: [NSRunningApplication]) -> [NSRunningApplication] {

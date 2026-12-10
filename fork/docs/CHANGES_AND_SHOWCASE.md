@@ -2,6 +2,12 @@
 
 For a quick tour of the fork additions, see the [visual showcase](../showcase/README.md).
 
+## Development: NotProton game windows
+
+NotProton game launchers that run the bundled Wine executable use the existing Wine discovery and action rules. Verified against a running Fallout 76 window. Its game fullscreen state is not native macOS fullscreen. No new discovery calls, file reads, or game-specific exceptions.
+
+Steam’s accessory gameoverlayui process is excluded from Dock instance selection; it shares the regular app’s identifier. The Dock inactivity check recognizes the originating tile even when its launcher resolves to a different process than the preview. A live panel trace confirmed fading, not an app crash; the user reports the corrected hover behavior works in the rebuilt app.
+
 ## Upstream website and Pro link
 
 Development incorporates upstream `7d19f06b`: website discovery pages and footer links, plus a referral parameter on the existing DockDoor Pro link. These are upstream changes, not fork showcase additions. The included stable upstream release remains 1.42.5; no new DockFork release is implied.

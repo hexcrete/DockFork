@@ -144,7 +144,10 @@ enum WindowCandidateDiscriminator {
 
     static func isWineApplication(_ app: NSRunningApplication) -> Bool {
         if app.bundleIdentifier?.hasPrefix("com.codeweavers.CrossOverHelper.") == true { return true }
-        guard app.bundleIdentifier == nil else { return false }
+        if let identifier = app.bundleIdentifier {
+            return identifier.hasPrefix("com.notproton.launcher.") &&
+                app.executableURL?.path.hasSuffix("/wine.app/Contents/MacOS/wine") == true
+        }
         return app.executableURL?.lastPathComponent == "wine64-preloader" ||
             (app.executableURL?.path.contains("/winetemp-") ?? false)
     }
