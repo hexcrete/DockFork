@@ -34,3 +34,7 @@ GitHub release `440011570` is public, marked latest, and is neither a draft nor 
 - With Dock auto-hide on, open a Dock preview, then invoke Cmd+Tab. Confirm the Dock hides normally.
 
 The app is not notarized. If testing the optional preset, export a backup first; import replaces settings.
+
+## Release-title correction
+
+On December 11, 2026, the GitHub release title was changed to **DockFork 0.5.1 - Switcher and Dock Refinements**, matching the subtitle already present in its notes. The body, tag, assets and publication status were unchanged.

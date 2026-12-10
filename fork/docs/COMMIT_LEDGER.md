@@ -1575,3 +1575,11 @@ First-parent coverage ends at `efa103bc8d06a1fe574463703bb74616f4e7f0d3`, the ca
 | [`a16afd1b`](https://github.com/hexcrete/DockFork/commit/a16afd1b379c5b9b8885b598bdc1fe08c55202a1) | Record 0.5.2 publication, release links and the sanitized December 11 preset. | Release documentation | 8 |
 
 Coverage ends at `a16afd1b379c5b9b8885b598bdc1fe08c55202a1`. The following wording correction generalizes the Wine-launcher examples in the published notes and test checklist; release binaries, tags and assets are unchanged.
+
+## Older release-title consistency
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`ea3911ee`](https://github.com/hexcrete/DockFork/commit/ea3911ee1cd79b02a4822018254a7471f5eed642) | Generalize the 0.5.2 release-note and manual-check examples. | Documentation | 3 |
+
+Coverage ends at `ea3911ee1cd79b02a4822018254a7471f5eed642`. The next documentation correction records the 0.5.1 public title update; no release artifacts change.
