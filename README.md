@@ -8,7 +8,7 @@ Based on **[DockDoor by ejbills](https://github.com/ejbills/DockDoor)**, with ad
 - [Showcase capture checklist](fork/docs/SHOWCASE_CHECKLIST.md)
 - [Complete fork commit ledger](fork/docs/COMMIT_LEDGER.md)
 
-**[DockFork 0.5.1](https://github.com/hexcrete/DockFork/releases/tag/v0.5.1)** is the latest stable release. See the [release notes](fork/docs/RELEASE_BODY_0.5.1.md) for the switcher, search and Dock fixes, and the [release record](fork/docs/RELEASE_NOTES_0.5.1.md) for verified downloads and installation checks that were not run.
+**[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2)** is the latest stable release. See the [release notes](fork/docs/RELEASE_BODY_0.5.2.md) for the Dock cycling, Space movement and window-detection fixes, and the [release record](fork/docs/RELEASE_NOTES_0.5.2.md) for verified downloads and installation checks that were not run.
 
 Apple Silicon packages are ad-hoc signed and not notarized. Updates are manual; replacing an ad-hoc build can require removing and re-adding system permissions. Follow the [installation guide](fork/packaging/INSTALL.md), and export a backup before importing the optional showcase preset.
 

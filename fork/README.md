@@ -2,9 +2,9 @@
 
 DockFork is a GPL-3.0 fork of [DockDoor](https://github.com/ejbills/DockDoor). Application features remain in the existing source tree; this directory contains fork-only packaging, optional presets and publication records. Exclude `fork/` and fork-specific root documentation from upstream PRs. Follow the [upstream contribution checklist](docs/UPSTREAM_CONTRIBUTIONS.md).
 
-## Stable Release 0.5.1
+## Stable Release 0.5.2
 
-[DockFork 0.5.1](https://github.com/hexcrete/DockFork/releases/tag/v0.5.1) is the latest stable release. The audited package was published without rebuilding. See the [release notes](docs/RELEASE_BODY_0.5.1.md) and [release record and checksums](docs/RELEASE_NOTES_0.5.1.md).
+[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2) is the latest stable release. The audited package was published without rebuilding. See the [release notes](docs/RELEASE_BODY_0.5.2.md) and [release record and checksums](docs/RELEASE_NOTES_0.5.2.md).
 
 ## Stable Release 0.5.0
 
@@ -57,7 +57,7 @@ The development snapshot includes tracked source changes but excludes untracked 
 
 ### Fork and Upstream Versions
 
-`version.json` records DockFork **0.5.1**, incorporated upstream commit `c5be55e9fca3d2bf5ed89b886f6967062c137295`, stable upstream release **1.42.5**, and its exact release commit `ad5d90bca4e1f3cbe661d4070ec2ad8a223a542b`. This integration is development-only; the published 0.5.1 package is unchanged. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
+`version.json` records DockFork **0.5.1**, incorporated upstream commit `7d19f06b75604ac74112f82d6d867d46a456ac73`, stable upstream release **1.42.5**, and its exact release commit `ad5d90bca4e1f3cbe661d4070ec2ad8a223a542b`. The [0.5.2 release](docs/RELEASE_NOTES_0.5.2.md) uses the package script's version override; the published 0.5.1 package is unchanged. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
 
 After a future merge, fetch upstream tags and select the newest published stable release contained in the merged history. Never label an unmerged release as the base or infer it from Xcode's project version. Run `ruby fork/packaging/tests/version_metadata_test.rb`. Packaging validates ancestry/tag identity and embeds version/base metadata in the isolated app and BUILD-METADATA.json for Support > Updates.
 
@@ -84,7 +84,7 @@ See [installation and signing limitations](packaging/INSTALL.md). Ad-hoc signing
 
 ## Optional Showcase Preset
 
-[DockFork-Showcase.json](presets/DockFork-Showcase.json) is the sanitized November 9 export prepared for 0.5.1. It has 271 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
+[DockFork-Showcase.json](presets/DockFork-Showcase.json) is the sanitized December 11 export prepared for the 0.5.2 release. Compared with 0.5.1, only the Dock and Cmd+Tab app-name styles changed from Shadowed to Default. It has 271 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
 
 Import is optional and replaces settings: export a backup first. The original export and the presets attached to published releases are unchanged. No import or installation validation is implied.
 

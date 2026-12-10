@@ -1559,3 +1559,11 @@ First-parent ledger coverage ends at `dd2d85fb49de74aea2f96c2d1727d823da70426c`.
 | [`2698ec4d`](https://github.com/hexcrete/DockFork/commit/2698ec4df78b18ec4df2ecfcbfe05a2cd0765fa8) | Merge upstream website updates and DockDoor Pro referral link. | Merge | 12 |
 
 Coverage ends at `2698ec4df78b18ec4df2ecfcbfe05a2cd0765fa8`. The follow-up recognizes NotProton Wine launchers, excludes Steam’s overlay helper from instance selection, and retains previews over their originating Dock tile. Focused Wine and hover checks passed; the user reports the rebuilt behavior works. Record the follow-up hash in the next ledger update.
+
+## 0.5.2 Candidate Boundary
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`efa103bc`](https://github.com/hexcrete/DockFork/commit/efa103bc8d06a1fe574463703bb74616f4e7f0d3) | Detect NotProton games, exclude Steam's overlay helper and keep previews visible over launcher tiles. | Fix | 7 |
+
+First-parent coverage ends at `efa103bc8d06a1fe574463703bb74616f4e7f0d3`, the candidate source.

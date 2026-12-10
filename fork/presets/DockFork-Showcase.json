@@ -20,7 +20,7 @@
     ],
     "anchorDockPreviewPosition": true,
     "appAppearanceMode": "system",
-    "appNameStyle": "shadowed",
+    "appNameStyle": "default",
     "bufferFromDock": -25,
     "centerOutOfViewSelections": false,
     "closingPostActionBehavior": true,
@@ -38,7 +38,7 @@
       "{\"action\":\"toggleWindowSelection\",\"id\":\"00000000-0000-4000-8000-000000000014\",\"isPending\":false,\"keyCode\":14}",
       "{\"action\":\"autoTileSelectedWindows\",\"id\":\"00000000-0000-4000-8000-000000000015\",\"isPending\":false,\"keyCode\":17}"
     ],
-    "cmdTabAppNameStyle": "shadowed",
+    "cmdTabAppNameStyle": "default",
     "cmdTabAutoSelectFirstWindow": true,
     "cmdTabBackwardCycleKey": 6,
     "cmdTabCompactThreshold": 5,

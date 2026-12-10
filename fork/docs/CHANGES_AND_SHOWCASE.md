@@ -2,6 +2,8 @@
 
 For a quick tour of the fork additions, see the [visual showcase](../showcase/README.md).
 
+The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since published 0.5.1. See the [release record](RELEASE_NOTES_0.5.2.md) for the package and testing status.
+
 ## Development: NotProton game windows
 
 NotProton game launchers that run the bundled Wine executable use the existing Wine discovery and action rules. Verified against a running Fallout 76 window. Its game fullscreen state is not native macOS fullscreen. No new discovery calls, file reads, or game-specific exceptions.
