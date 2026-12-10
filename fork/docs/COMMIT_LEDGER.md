@@ -1567,3 +1567,11 @@ Coverage ends at `2698ec4df78b18ec4df2ecfcbfe05a2cd0765fa8`. The follow-up recog
 | [`efa103bc`](https://github.com/hexcrete/DockFork/commit/efa103bc8d06a1fe574463703bb74616f4e7f0d3) | Detect NotProton games, exclude Steam's overlay helper and keep previews visible over launcher tiles. | Fix | 7 |
 
 First-parent coverage ends at `efa103bc8d06a1fe574463703bb74616f4e7f0d3`, the candidate source.
+
+## Release-note wording review
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`a16afd1b`](https://github.com/hexcrete/DockFork/commit/a16afd1b379c5b9b8885b598bdc1fe08c55202a1) | Record 0.5.2 publication, release links and the sanitized December 11 preset. | Release documentation | 8 |
+
+Coverage ends at `a16afd1b379c5b9b8885b598bdc1fe08c55202a1`. The following wording correction generalizes the Wine-launcher examples in the published notes and test checklist; release binaries, tags and assets are unchanged.
