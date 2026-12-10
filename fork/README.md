@@ -20,7 +20,7 @@ Version **[0.4.0](https://github.com/hexcrete/DockFork/releases/tag/v0.4.0)** re
 - [Capture checklist](docs/SHOWCASE_CHECKLIST.md)
 - [Commit ledger](docs/COMMIT_LEDGER.md) and [resource audit](docs/RESOURCE_LIFECYCLE_AUDIT.md)
 
-Screenshots and recordings remain deferred. A stable release designation does not imply notarization, browser-quarantine testing or complete app/OS/display coverage.
+See the [visual showcase](showcase/README.md) for selected fork additions. A stable release designation does not imply notarization, browser-quarantine testing or complete app/OS/display coverage.
 
 ## Build a DockFork Package
 

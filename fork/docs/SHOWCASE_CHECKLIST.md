@@ -4,7 +4,7 @@ Capture plan for DockFork 0.5.1 and labeled development follow-ups. The full att
 
 ## Capture Status
 
-All existing capture IDs and unchecked states are preserved. Screenshots and recordings remain deferred; no media is marked captured or approved. Selection M01/M02 and menu M01/M02 retain their original IDs; qualify them by section.
+All existing capture IDs and unchecked states are preserved. The [visual showcase](../showcase/README.md) presents selected captures. It does not certify every scenario in a checklist row. Selection M01/M02 and menu M01/M02 retain their original IDs; qualify them by section.
 
 Published stable [0.5.1](https://github.com/hexcrete/DockFork/releases/tag/v0.5.1) includes the current Settings and search appearance. Use that package or a reviewed development build and label the exact source accurately. For release-specific captures, use that release's package and attached preset. Record the exact version and source used.
 

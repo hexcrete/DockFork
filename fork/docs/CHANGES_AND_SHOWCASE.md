@@ -1,5 +1,7 @@
 # DockFork: Changes and Showcase
 
+For a quick tour of the fork additions, see the [visual showcase](../showcase/README.md).
+
 ## November 19 Space-Move Presentation Policy
 
 The user-verified follow-up supersedes the merge's unconditional Bring to Current Space focus. Bring moved/resized window to the front controls restoration and foregrounding, including Bring to Current Space. Regular single/group Space moves and Space-pill drops follow the destination only when Switch to destination Space after moving is enabled. With foregrounding off, following does not explicitly restore or focus moved windows. With following off, foregrounding only applies on already-visible Desktops; hidden/minimized off-Desktop targets retain their state. Both on follows, restores and raises in selection order with the leading target foremost.

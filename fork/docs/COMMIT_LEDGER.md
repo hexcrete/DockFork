@@ -1535,3 +1535,11 @@ November 20 final review: user reports the policy works and authorizes review, c
 Current coverage ends at `441915adbd5547e494d9a7946a59e08400bfca46`. The empty-Space filter follow-up is outside this committed boundary.
 
 Empty-Space filtering: the user reports the rebuilt behavior works. Focused Space model and filter checks, SwiftFormat and diff checks passed. The signed development build launched after retrying the initial launch, and its source and installed binaries matched at review. Native edge cases beyond the user's manual check were not rerun.
+
+## Visual Showcase Integration
+
+| Commit | Purpose | Category | Changed files |
+|---|---|---|---:|
+| [`d8fabc38`](https://github.com/hexcrete/DockFork/commit/d8fabc380a95bf77b006b055c5ec5b48b47ae4a5) | Skip filtering empty Spaces while preserving navigation. | Fix | 7 |
+
+Verified continuation through `d8fabc380a95bf77b006b055c5ec5b48b47ae4a5`. The fork README now links to a standalone visual tour; its documentation commit belongs in the next ledger update.
