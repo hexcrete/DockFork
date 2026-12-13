@@ -8,7 +8,7 @@ The latest records include the tiling/activation reliability fix, formatting-onl
 
 The inventory uses each commit's patch, changed-file list, added declarations/settings, and the current implementation for user-facing claims. It is a historical/documentation audit, not a fresh safety or performance certification of every intermediate revision. A Git patch-equivalence check found no exact equivalent among the 189 non-merge commits against the chosen upstream snapshot; that does not mean every broad feature concept is unique to this fork.
 
-Read [Changes and Showcase](CHANGES_AND_SHOWCASE.md) for final behavior and [Capture Checklist](SHOWCASE_CHECKLIST.md) for visual candidates. Commit links target the public `hexcrete/DockFork` repository. Locally, inspect any entry with `git show <commit>`.
+See the [visual showcase](../showcase/README.md) for current feature explanations, the [internal development history](CHANGES_AND_SHOWCASE.md) for implementation context, and the internal [capture checklist](SHOWCASE_CHECKLIST.md) for media planning. Commit links target the public `hexcrete/DockFork` repository. Locally, inspect any entry with `git show <commit>`.
 
 The October 8 update adds four reviewed follow-ups: migration removal, non-creating badge cleanup, context-aware live-capture shutdown, and an editable timed keep-alive field. These are fixes, not four additional top-level features.
 
@@ -1591,3 +1591,11 @@ Coverage ends at `ea3911ee1cd79b02a4822018254a7471f5eed642`. The next documentat
 | [`ae951cbb`](https://github.com/hexcrete/DockFork/commit/ae951cbb106fa156f627e32af638e0e8240590c8) | Record the consistent 0.5.1 release title. | Documentation | 2 |
 
 Coverage ends at `ae951cbb106fa156f627e32af638e0e8240590c8`. On December 13, 2026, reviewed all seven published release bodies and local release records. Generalized app-specific examples and personal testing wording in the 0.1.0 and 0.3.0 public notes; removed a named game and app-specific test examples from local release records. Technical compatibility names and testing limitations remain. Release titles, tags, assets and archived sources are unchanged. This wording-only review requires no rebuild; it does not remove historical Git content or audit unrelated documents. Record this documentation commit in the next update.
+
+## Public Documentation Cleanup
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`842d0cc3`](https://github.com/hexcrete/DockFork/commit/842d0cc392fbc594979cd34c831cdb589f57537a) | Generalize older release examples and testing details without changing artifacts. | Documentation | 4 |
+
+Coverage ends at `842d0cc392fbc594979cd34c831cdb589f57537a`, verified against Git. The pending documentation cleanup separates the public showcase/download/install path from developer history, build instructions and media planning. Historical build-guide checkpoints are retained in the development record. No application source, preset or published release artifact changes; no build or native testing is required for this documentation-only edit. Record its exact commit and changed-file count in the next ledger update after committing.

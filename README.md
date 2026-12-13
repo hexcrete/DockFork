@@ -2,15 +2,24 @@
 
 Based on **[DockDoor by ejbills](https://github.com/ejbills/DockDoor)**, with additional window and Space management, configurable previews and reliability/UI improvements. Original attribution, licensing and Git history are preserved.
 
-- **[DockFork visual showcase](fork/showcase/README.md)**: see the Spaces Bar, multi-window actions, and Dock cycling in use.
-- [Detailed change history](fork/docs/CHANGES_AND_SHOWCASE.md)
-- [Build, installation and optional showcase settings](fork/README.md)
-- [Showcase capture checklist](fork/docs/SHOWCASE_CHECKLIST.md)
-- [Complete fork commit ledger](fork/docs/COMMIT_LEDGER.md)
+- **[Visual showcase](fork/showcase/README.md)**: explore DockFork's features and improvements, including the Spaces Bar, multi-window actions and Dock cycling.
+- **[Download the latest release](https://github.com/hexcrete/DockFork/releases/latest)**.
+- **[Installation and showcase settings](fork/packaging/INSTALL.md)**: setup, permissions and an optional preset to try the features together.
 
-**[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2)** is the latest stable release. See the [release notes](fork/docs/RELEASE_BODY_0.5.2.md) for the Dock cycling, Space movement and window-detection fixes, and the [release record](fork/docs/RELEASE_NOTES_0.5.2.md) for verified downloads and installation checks that were not run.
+**[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2)** is the latest stable release, with Dock cycling, Space movement and window-detection fixes.
 
 Apple Silicon packages are ad-hoc signed and not notarized. Updates are manual; replacing an ad-hoc build can require removing and re-adding system permissions. Follow the [installation guide](fork/packaging/INSTALL.md), and export a backup before importing the optional showcase preset.
+
+<details>
+<summary>Developer documentation</summary>
+
+- [Build and release guide](fork/README.md)
+- [Upstream contribution checklist](fork/docs/UPSTREAM_CONTRIBUTIONS.md)
+- [Internal development history](fork/docs/CHANGES_AND_SHOWCASE.md)
+- [Complete fork commit ledger](fork/docs/COMMIT_LEDGER.md)
+- [Internal showcase capture checklist](fork/docs/SHOWCASE_CHECKLIST.md)
+
+</details>
 
 The original README below describes DockDoor. Its screenshots, downloads, commercial app and support links belong to upstream, not DockFork.
 

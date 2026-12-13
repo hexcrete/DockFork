@@ -1,4 +1,4 @@
-# DockFork: working with Spaces and groups of windows
+# DockFork: Features and Improvements
 
 Jump to: [Spaces and their windows](#spaces-and-their-windows), [selection and shortcuts](#one-selection-for-several-actions), [persistent and quick switching](#browse-without-holding-a-modifier), [Dock cycling](#cycle-an-apps-windows-from-its-dock-icon), [feedback](#see-what-an-action-did), [full-size previews](#inspect-a-window-before-switching), [app badges](#app-badges-in-window-switcher), and [fixes](#fixes-and-reliability). Click a still for full resolution or a recording for the MP4.
 

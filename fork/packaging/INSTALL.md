@@ -1,40 +1,49 @@
-# Installing DockFork
+# Installing DockFork and Trying the Showcase Settings
 
-This Apple Silicon package is ad-hoc signed, not Developer ID signed or notarized. It contains no automatic updater. Download future versions manually from the fork's releases. Do not treat a successful code-signature verification as Apple approval or malware scanning.
+Download the Apple Silicon ZIP from the [latest DockFork release](https://github.com/hexcrete/DockFork/releases/latest). Packages are ad-hoc signed, not Developer ID signed or notarized. Updates are manual; DockFork does not install upstream DockDoor updates.
 
-1. Download the ZIP from the reviewed release and compare its SHA-256 with the published checksum. A checksum checks integrity, not trust in its publisher.
-2. Unzip and move `DockFork.app` to Applications. Quit any other running DockDoor/DockFork instance first: separate identities do not prevent competing global shortcuts or Dock monitoring.
-3. Open DockFork. macOS may block an unidentified or unnotarized application. If you trust this release, follow [Apple's documented Privacy & Security approval procedure](https://support.apple.com/en-us/102445). Do not disable Gatekeeper globally. Managed devices may prohibit approval.
-4. Complete onboarding and grant Accessibility and Screen Recording permissions to DockFork, then restart when prompted. Calendar and Automation access may be requested when those features are used.
-5. Configure your own preferences, or explicitly import the optional `DockFork-Showcase.json` after exporting any settings you want to preserve. Import replaces settings; it is not an automatic or partial merge.
+## Install
 
-## Identity and Isolation
+1. Download the app ZIP and compare its SHA-256 with the release's `SHA256SUMS.txt`. A checksum checks integrity, not trust in its publisher.
+2. Quit any running DockDoor or DockFork instance, unzip the package and move `DockFork.app` to Applications. Running both apps can cause competing shortcuts and Dock monitoring.
+3. Open DockFork. If macOS blocks it and you trust the release, follow [Apple's Privacy & Security approval procedure](https://support.apple.com/en-us/102445). Do not disable Gatekeeper globally. Managed devices may prohibit approval.
+4. Complete onboarding and grant Accessibility and Screen Recording permissions, then restart when prompted. Calendar and Automation access may be requested when those features are used.
+5. Configure your preferences, or try the optional showcase preset below.
 
-- Application: `DockFork.app`; bundle ID and preference domain: `io.github.hexcrete.DockFork`.
-- Diagnostics: `~/Library/Application Support/DockFork/Diagnostics`.
-- Existing DockDoor preferences and diagnostics are not migrated or modified by packaging.
-- The source project and Swift module retain DockDoor naming. Some inherited UI, scripting terminology, donation links, and acknowledgments still refer to the upstream project.
-- AppleScript can address the installed app as `tell application "DockFork"`; existing command names and event codes are unchanged. Permission prompts and automation must be tested on the installed build.
+A successful signature check is not Apple approval or malware scanning. Stable release status does not establish compatibility with every app, macOS version or display setup. Release records distinguish build and artifact checks from installation and interaction testing.
 
-## Upgrading and Optional Features
+## Optional Showcase Settings
 
-Version 0.4.0 adds the optional Window Switcher Spaces Bar, Space filtering/content movement and preview refinements. Stable release status does not change ad-hoc signing or establish compatibility with every app or macOS version. See the release notes for actual validation.
+The preset demonstrates a configuration used for the [visual showcase](https://github.com/hexcrete/DockFork/blob/better_dd_merged/fork/showcase/README.md). It enables optional features such as the Spaces Bar, multi-selection and action/cursor feedback, along with supplied appearance and shortcut choices. These are not the application's defaults.
 
-Alternate Shortcuts combines Persistent and Quick Switch in one editor. To start persistent sessions without a window highlighted, use **Window Switcher > Behavior > Start persistent switchers with no window highlighted**. The older per-row No Highlight checkbox is no longer used. Retired fork-only shortcut stores are not migrated; recreate those assignments if needed.
+1. Export a backup of your current settings.
+2. Download `DockFork-Showcase.json` from the same release as your app.
+3. Import it using DockFork's settings import control.
+4. Review the assigned shortcuts and trackpad gestures for conflicts with your own setup.
 
-Before replacing an installed version, export a settings backup and quit all DockDoor/DockFork instances. Keep DockFork's name, bundle ID and installation path consistent. Packaging does not reset preferences, but a rebuilt ad-hoc release can require removing and re-adding affected Accessibility or Screen Recording permissions, then restarting the app.
+**Import replaces settings rather than merging them.** Omitted values use defaults. The preset is never imported automatically.
 
-Spaces Bar and multi-selection default Off. The optional showcase preset enables them and action/cursor feedback, among other supplied choices. The preset is never auto-imported. Import replaces settings rather than merging them; omitted values use defaults. Review shortcuts and trackpad conflicts before importing. Auto Tile defaults to 2 rows/3 columns, with overflow stacked in existing cells unless Tile only what fits is enabled. Desktop-content dragging moves windows, not native Desktop identities, wallpapers or app assignments; Desktop creation/deletion is not supported.
+The supplied preset is sanitized: debug logging is off, shortcut IDs are generic, and export timestamps, file-dialog state and cached permissions are omitted. Use the preset attached to your release rather than one from an older version.
 
-Support > Updates shows DockFork's own version and its incorporated DockDoor release/commit separately. `+ upstream changes` means the base includes commits after that release, not that newer upstream releases are automatically installed. `BUILD-METADATA.json` accompanies release assets with the full upstream and source hashes. These values describe the built package and require no online check.
+## Updating
 
-A free Apple account is not needed for the ad-hoc build. It does not provide the Developer ID distribution identity used for ordinary notarized Mac releases. A later Developer ID/notarized release needs a separate signing and notarization workflow; switching signing identities can require users to grant permissions again. See [Apple's Developer ID guidance](https://developer.apple.com/developer-id/).
+Download new versions manually from [DockFork releases](https://github.com/hexcrete/DockFork/releases). Export a settings backup and quit running instances before replacing the app. Keep its name and installation path consistent.
 
-Ad-hoc signing ties the app's designated requirement to that particular build. Updating to a rebuilt release can therefore require granting permissions again even when its name and bundle ID are unchanged. Installing at a fixed path alone does not solve this. The certificate-signed `--dev` workflow is for local testing only, not distribution.
+Ad-hoc signing ties permissions to a particular build. After an update, you may need to remove and re-add DockFork in Accessibility or Screen Recording permissions, then restart it, even when its name and installation path are unchanged. Packaging does not reset preferences. No Apple developer account is required to use these packages.
 
-DockFork is GPL-3.0 software based on [DockDoor](https://github.com/ejbills/DockDoor). Release assets include the license, committed source archive, source commit, and packaging patch. Apply `DockFork.patch` to the unpacked source to reproduce the application overlay; the packaging script in the published repository also applies the identity and signing configuration. Publish the corresponding source and packaging files with the release; an app ZIP alone is not the source distribution.
+Support > Updates shows DockFork's version separately from its incorporated DockDoor release and commit. `+ upstream changes` means the build contains commits after that upstream release; it does not mean upstream updates are installed automatically.
 
+## Feature Notes
 
-## Showcase Privacy
+- Spaces Bar and multi-selection default Off. Enable them individually or use the optional preset.
+- Alternate Shortcuts combines Persistent and Quick Switch in one editor. **Window Switcher > Behavior > Start persistent switchers with no window highlighted** controls the initial highlight for persistent sessions.
+- When upgrading from older fork versions, retired fork-only shortcut stores are not migrated; recreate those assignments if needed.
+- Desktop-content dragging moves windows between existing Desktops, not native Desktop identities, wallpapers or app assignments. Desktop creation/deletion is not supported.
 
-The optional 0.5.1 preset is the sanitized November 9 export, with 271 recognized preferences and 15 generic-ID shortcut rows. Debug logging is off; the export timestamp, file-dialog state, cached permissions and the restart flag are omitted. Privacy review does not establish installation or import behavior. Use the preset attached to your release and export a backup before importing it.
+## Identity and Source
+
+DockFork uses `DockFork.app` and the bundle/preference domain `io.github.hexcrete.DockFork`. Existing DockDoor preferences and diagnostics are not migrated or modified by packaging. DockFork diagnostics are stored in `~/Library/Application Support/DockFork/Diagnostics`.
+
+The source project, Swift module and compatible AppleScript commands retain DockDoor naming. Scripts can address the installed app as `tell application "DockFork"`. Some inherited UI, donation links and acknowledgments still refer to upstream.
+
+DockFork is GPL-3.0 software based on [DockDoor](https://github.com/ejbills/DockDoor). Release assets include the license, committed source archive, source commit, packaging patch and build metadata. For rebuilding and contribution guidance, see the [build and release guide](https://github.com/hexcrete/DockFork/blob/better_dd_merged/fork/README.md).

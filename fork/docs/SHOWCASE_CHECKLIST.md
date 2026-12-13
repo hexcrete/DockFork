@@ -1,5 +1,7 @@
 # DockFork Showcase Capture Checklist
 
+Internal media-planning document for maintainers, not a public feature guide. See [DockFork: Features and Improvements](../showcase/README.md) for the curated showcase. Historical capture setups below retain their original release references and approval states.
+
 Capture plan for DockFork 0.5.1 and labeled development follow-ups. The full attribution review was conducted November 5, 2026 against published DockFork 0.5.0 source `5da34593` and incorporated upstream `c58cf6c0`. Implementation history and validation belong in the [commit ledger](COMMIT_LEDGER.md); feature explanations belong in [Changes and Showcase](CHANGES_AND_SHOWCASE.md).
 
 ## Capture Status

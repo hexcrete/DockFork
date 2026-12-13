@@ -1,6 +1,8 @@
-# DockFork: Changes and Showcase
+# DockFork Internal Development History
 
-For a quick tour of the fork additions, see the [visual showcase](../showcase/README.md).
+Historical implementation, integration and validation notes for maintainers. This is not a public feature guide or a statement of current release status: dated entries may describe superseded behavior or work that shipped later. Dates and commit references are retained as development evidence.
+
+For current feature explanations, see [DockFork: Features and Improvements](../showcase/README.md). For version-by-version changes, use the [published release notes](https://github.com/hexcrete/DockFork/releases). The [commit ledger](COMMIT_LEDGER.md) records exact implementation history and attribution.
 
 The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since published 0.5.1. See the [release record](RELEASE_NOTES_0.5.2.md) for the package and testing status.
 
@@ -1710,3 +1712,51 @@ Final review evidence and approved commit boundaries are recorded in the ledger.
 No release, push, preset import, project/identity change or working-window manipulation is included. Final signed development artifact verification is recorded separately from manual testing and publication.
 
 November 4 shortcut wording: Alternate Shortcuts now explains Quick Switch alongside modifier inheritance, Persistent and Double-tap. The matching search description uses the same text. Behavior and defaults are unchanged.
+
+## Archived Build-Guide Checkpoints
+
+Moved from the build guide during documentation cleanup. These are historical snapshots, not current release or testing status.
+
+## Stable Release 0.5.2
+
+[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2) is the latest stable release. The audited package was published without rebuilding. See the [release notes](RELEASE_BODY_0.5.2.md) and [release record and checksums](RELEASE_NOTES_0.5.2.md).
+
+## Stable Release 0.5.0
+
+Version **[0.5.0](https://github.com/hexcrete/DockFork/releases/tag/v0.5.0)** remains available as the previous stable release. The audited package from `5da345933511899c2c315a7c2a2edbb1be63244b` was published without rebuilding. See [release record and checksums](RELEASE_NOTES_0.5.0.md) and [public notes](RELEASE_BODY_0.5.0.md).
+
+## Stable Release 0.4.0
+
+Version **[0.4.0](https://github.com/hexcrete/DockFork/releases/tag/v0.4.0)** remains available. The user-tested package from `23850ba04cf7c5e523d53ea2be45607419327e57` was published without rebuilding. All ten public assets download and match the audited local hashes. Previous release assets are unchanged.
+
+- [Published release notes](RELEASE_BODY_0.4.0.md)
+- [Release source, asset audit and testing status](RELEASE_NOTES_0.4.0.md)
+- [Internal development history](CHANGES_AND_SHOWCASE.md)
+- [Capture checklist](SHOWCASE_CHECKLIST.md)
+- [Commit ledger](COMMIT_LEDGER.md) and [resource audit](RESOURCE_LIFECYCLE_AUDIT.md)
+
+See the [visual showcase](../showcase/README.md) for selected fork additions. A stable release designation does not imply notarization, browser-quarantine testing or complete app/OS/display coverage.
+
+## October 27 upstream integration checkpoint
+
+Upstream main through `3044142c` is merged as `3655c66a` before the next release is planned. It adds automatic-quit safety/exclusions, optional cached screen-position sorting, centralized links/identifiers and accessibility/Reduce Motion refinements. The newest incorporated stable release remains **1.41.0**; the included 1.41.1b1 tag is a beta. Preserve the fork's ownership, adaptive controls, asynchronous readiness and reduced-motion fades. Focused checks, version validation and signed/running development verification pass; native manual verification remains pending. No new Release package, version bump, preset import or publication is part of this checkpoint. Optional focused merge checks: `ruby fork/tests/upstream_integration.rb`.
+
+## November 3-4 Upstream Integration
+
+The fork incorporates upstream 1.42.2 through `5625291fa6009e05e2fbbd8432cb8dc5cdfed353`. Follow-up Settings/shortcut repairs are user-approved, reviewed and committed; no release or push is included. See the [merge review and intentional differences](UPSTREAM_CONTRIBUTIONS.md#november-3-settings-merge-review) and [current behavior/gaps](CHANGES_AND_SHOWCASE.md#november-4-settings-merge-repair).
+
+Settings follow native upstream grouping while retaining fork additions and dependency indentation. Alternate Shortcuts is one stable-ID list with Persistent, Quick Switch, scope and existing single-modifier Double-tap. Quick Switch replaces the separate last-focused list. The November 5 follow-up replaces per-row No Highlight with one default-off setting under Window Switcher > Behavior; it applies to fresh sessions configured to stay open. Retired fork-only shortcut stores/global-unfocused values are not migrated. Multi-modifier Double-tap remains deferred.
+
+Action Feedback is under Appearance; Auto Tile-prefixed controls share Tiling; numbered Space shortcuts and their explanation share Spaces. Search matches the current layout. Fork resets follow upstream control-type conventions. The initial review retained three ignored retired keys; the approved November 4 export now replaces that preset for 0.5.0 without those keys. No agent live UI inspection, preference reset or working-window manipulation was performed for the review.
+
+Run focused Settings/shortcut checks with `ruby fork/tests/settings_merge.rb`; synthetic-event checks require access to the system double-click interval but post no input. The build script does not run regression suites. Full Xcode/native display/animation/VoiceOver coverage and the known Compact drag fixture are separate gaps, not inferred passes.
+
+Space fixture update: the complete Space presentation suite now passes after repairing its synthetic mouse-event timing and stale source checks. The native drag harness also passed three consecutive runs with its assertions unchanged. The independent Compact drag fixture gap remains; this does not certify every native hardware/UI path. The settings, indentation, pinned-preview, shortcut and test-fixture repairs are separate commits; the ledger records their exact hashes.
+
+## November 4 Upstream Update
+
+Merged upstream through `c58cf6c0ca0d0e35388ac8aa4790c80c5fbccfb8` as `e0cd636e`. Incoming `bdf4cf33` avoids treating quick observer-registration errors as hangs; the fork already times individual AX calls and retains that narrower policy. `c58cf6c0` adds the upstream 1.42.3b1 beta appcast entry. Stable base remains 1.42.2; DockFork remains 0.4.0. No application-source/UI change, preference change or release is included. Focused integration/readiness and 19 version cases pass; signed development verification is recorded in the ledger.
+
+## Documentation Audience Cleanup
+
+The root README prioritizes the visual showcase, downloads and installation. Build/release instructions, this historical record, the exact commit ledger and capture planning remain developer documentation. Installation guidance describes the current release preset without changing it. The showcase title is DockFork: Features and Improvements. No application behavior, release assets or validation claims change. Documentation checks do not constitute a new build, installation test or media review.
