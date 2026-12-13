@@ -27,7 +27,7 @@ DockFork is a GPL-3.0 fork of [DockDoor](https://github.com/ejbills/DockDoor). T
 
 ### Reliability and responsiveness
 
-- Closing a collapsed native-tab group closes the represented window, including differently named Finder tabs.
+- Closing a collapsed native-tab group closes the represented window, including differently named native tabs.
 - Native-tab groups remain grouped through minimization and visibility changes.
 - Potentially slow hide/fullscreen, Close, move/resize, tiling and drag-placement Accessibility work runs off the main thread. This targets responsive input and feedback, not a guaranteed speedup of macOS window operations.
 - Shared action ownership protects queued batch targets from interruption while permitting unrelated-window actions and rapid replacement of single-window requests.
@@ -42,7 +42,7 @@ DockFork is a GPL-3.0 fork of [DockDoor](https://github.com/ejbills/DockDoor). T
 
 ### Wine and CrossOver
 
-- Detect known Wine/CrossOver screen-sized game windows exposed at Wine's fullscreen window levels, including the reported Fallout 76 case.
+- Detect known Wine/CrossOver screen-sized windows exposed at Wine's fullscreen window levels.
 - Keep supported actions available while hidden, skip unsupported targets in groups, and report unsupported direct attempts as failures.
 - Supported actions include Quit/Force Quit, Hide/Unhide, Space moves, and best-effort geometry/tiling. Some Wine windows accept repositioning without resizing.
 - No private CrossOver icon-file access or game-specific name rule is added. Compatibility with every Wine distribution or exclusive-fullscreen mode is not guaranteed.
@@ -103,7 +103,7 @@ Built from committed source `6d3eb4707c7db4446c78786e8df6ceec279be7b2` on macOS 
 
 1. Test this exact ZIP as an upgrade, including permissions and settings import after exporting a backup. Do not infer those results from the Debug build or privacy scan.
 2. Check Dock, Window Switcher and Cmd+Tab in regular/Compact layouts: feedback, range selection with search, action-key repeat suppression, body/control drag separation and windowless transitions.
-3. Test collapsed differently named Finder tabs through Close and Minimize/Restore, mixed selection actions and Cmd+Tab app-level Minimize. Use disposable targets for destructive actions.
+3. Test collapsed native tabs with different names through Close and Minimize/Restore, mixed selection actions and Cmd+Tab app-level Minimize. Use disposable targets for destructive actions.
 4. Check Wine/CrossOver controls while visible/hidden, unsupported single failure, mixed-group exclusions and supported best-effort placement if applicable.
 5. Browser-downloaded/quarantined installation on another Mac remains a separate Gatekeeper test after publication or an explicitly approved transfer workflow. Older OSes, exhaustive displays/apps/faults and screenshots remain unverified.
 

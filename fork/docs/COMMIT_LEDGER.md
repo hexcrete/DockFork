@@ -1583,3 +1583,11 @@ Coverage ends at `a16afd1b379c5b9b8885b598bdc1fe08c55202a1`. The following wordi
 | [`ea3911ee`](https://github.com/hexcrete/DockFork/commit/ea3911ee1cd79b02a4822018254a7471f5eed642) | Generalize the 0.5.2 release-note and manual-check examples. | Documentation | 3 |
 
 Coverage ends at `ea3911ee1cd79b02a4822018254a7471f5eed642`. The next documentation correction records the 0.5.1 public title update; no release artifacts change.
+
+## Older release-note privacy review
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`ae951cbb`](https://github.com/hexcrete/DockFork/commit/ae951cbb106fa156f627e32af638e0e8240590c8) | Record the consistent 0.5.1 release title. | Documentation | 2 |
+
+Coverage ends at `ae951cbb106fa156f627e32af638e0e8240590c8`. On December 13, 2026, reviewed all seven published release bodies and local release records. Generalized app-specific examples and personal testing wording in the 0.1.0 and 0.3.0 public notes; removed a named game and app-specific test examples from local release records. Technical compatibility names and testing limitations remain. Release titles, tags, assets and archived sources are unchanged. This wording-only review requires no rebuild; it does not remove historical Git content or audit unrelated documents. Record this documentation commit in the next update.

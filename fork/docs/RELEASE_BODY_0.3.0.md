@@ -12,12 +12,12 @@ DockFork is a GPL-licensed fork of [DockDoor](https://github.com/ejbills/DockDoo
 
 ### Fixes and polish
 
-- Closing a collapsed native-tab preview now closes the represented window, including Finder windows with differently named tabs. Minimized tab groups also remain grouped.
+- Closing a collapsed native-tab preview now closes the represented window, including windows with differently named native tabs. Minimized tab groups also remain grouped.
 - Potentially slow window operations run off the UI thread, keeping input and feedback responsive.
 - Batch actions protect their targets from overlapping commands without blocking unrelated windows.
 - Dragging from preview controls no longer starts an invisible window drag. Holding an action shortcut no longer repeatedly executes it; navigation and typing still repeat normally.
 - Corrected preview-container sizing and header visibility when windowless placeholders become real windows.
-- Improved Wine/CrossOver game-window detection and controls, including unsupported-action filtering in groups. Wine resizing remains best-effort.
+- Improved Wine/CrossOver window detection and controls, including unsupported-action filtering in groups. Wine resizing remains best-effort.
 
 ### Installation notes
 
