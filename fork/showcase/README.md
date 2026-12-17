@@ -1,6 +1,14 @@
 # DockFork: Features and Improvements
 
-Jump to: [Spaces and their windows](#spaces-and-their-windows), [selection and shortcuts](#one-selection-for-several-actions), [persistent and quick switching](#browse-without-holding-a-modifier), [Dock cycling](#cycle-an-apps-windows-from-its-dock-icon), [feedback](#see-what-an-action-did), [full-size previews](#inspect-a-window-before-switching), [app badges](#app-badges-in-window-switcher), and [fixes](#fixes-and-reliability). Click a still for full resolution or a recording for the MP4.
+Jump to: 
+- [Spaces and their windows](#spaces-and-their-windows)
+- [Shortcuts and selection](#configure-more-shortcuts)
+- [Persistent Window Switcher and quick switching](#browse-without-holding-a-modifier)
+- [Dock cycling](#cycle-an-apps-windows-from-its-dock-icon)
+- [Feedback](#see-what-an-action-did)
+- [Full-size previews](#inspect-a-window-before-switching)
+- [App badges](#app-badges-in-window-switcher)
+- [Fixes](#fixes-and-reliability)
 
 ## Spaces and their windows
 
@@ -47,7 +55,7 @@ Enable the bar in **[Window Switcher > Spaces Bar][spaces-bar-settings]**. Filte
 
 ## Configure more shortcuts
 
-**[Window Preview Keyboard Shortcuts][preview-shortcuts-settings].** DockDoor gives you three configurable shortcut slots. DockFork replaces them with an editable list with room for every assignable action (currently 24), so adding Auto Tile or [Bring to Current Space][preview-shortcuts-settings] doesn't mean giving up Close or Minimize. Shortcuts, preview menus, and [Spaces Bar][spaces-bar-settings] actions draw from the same action catalog. The modifier adapts to the current session type: Cmd+Tab uses Cmd; if an [Alternate Shortcut][alternate-shortcuts-settings] is set up with a different modifier, that modifier works with [Window Preview Keyboard Shortcuts][preview-shortcuts-settings].
+**[Window Preview Keyboard Shortcuts][preview-shortcuts-settings]** - DockDoor gives you three configurable shortcut slots. DockFork replaces them with an [editable list][preview-shortcuts-settings] with room for every assignable action (currently 24), so adding Auto Tile or [Bring to Current Space][preview-shortcuts-settings] doesn't mean giving up Close or Minimize. Shortcuts, preview menus, and [Spaces Bar][spaces-bar-settings] actions draw from the same action catalog. The modifier adapts to the current session type: Cmd+Tab uses Cmd; if an [Alternate Shortcut][alternate-shortcuts-settings] is set up with a different modifier, that modifier works with [Window Preview Keyboard Shortcuts][preview-shortcuts-settings].
 
 ## One selection for several actions
 
