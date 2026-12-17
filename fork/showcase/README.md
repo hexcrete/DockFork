@@ -45,6 +45,10 @@ Enable the bar in **[Window Switcher > Spaces Bar][spaces-bar-settings]**. Filte
   </tr>
 </table>
 
+## Configure more shortcuts
+
+**[Window Preview Keyboard Shortcuts][preview-shortcuts-settings].** DockDoor gives you three configurable shortcut slots. DockFork replaces them with an editable list with room for every assignable action (currently 24), so adding Auto Tile or [Bring to Current Space][preview-shortcuts-settings] doesn't mean giving up Close or Minimize. Shortcuts, preview menus, and [Spaces Bar][spaces-bar-settings] actions draw from the same action catalog. The modifier adapts to the current session type: Cmd+Tab uses Cmd; if an [Alternate Shortcut][alternate-shortcuts-settings] is set up with a different modifier, that modifier works with [Window Preview Keyboard Shortcuts][preview-shortcuts-settings].
+
 ## One selection for several actions
 
 [Check windows][batch-selection-settings] across apps in Dock previews, Cmd+Tab, or Window Switcher. Shift-click a [checkbox][batch-selection-settings] to add a range, drag from one to sweep across previews, or hold **[Toggle Window Selection][preview-shortcuts-settings]** and extend with the arrows. Highlighting another window and checking it are separate operations.
@@ -52,8 +56,6 @@ Enable the bar in **[Window Switcher > Spaces Bar][spaces-bar-settings]**. Filte
 **Tile the windows you choose.** Auto Tile connects the result to DockDoor's existing linked resizing, so you can adjust neighboring windows together afterward. Set a grid limit and choose whether extra windows stack or stay where they are.
 
 <a href="media/batch-selection-tiling.mp4"><img src="media/batch-selection-tiling.gif" alt="Checking Compact Mode rows and tiling the selected windows" width="677"></a>
-
-**[Window Preview Keyboard Shortcuts][preview-shortcuts-settings].** DockDoor gives you three configurable shortcut slots. DockFork replaces them with an editable list with room for every assignable action (currently 24), so adding Auto Tile or [Bring to Current Space][preview-shortcuts-settings] doesn't mean giving up Close or Minimize. Shortcuts, preview menus, and [Spaces Bar][spaces-bar-settings] actions draw from the same action catalog. The modifier adapts to the current session type: Cmd+Tab uses Cmd; if an [Alternate Shortcut][alternate-shortcuts-settings] is set up with a different modifier, that modifier works with [Window Preview Keyboard Shortcuts][preview-shortcuts-settings].
 
 The optional [selection summary][batch-selection-settings] appears at the bottom of the switcher, letting you clear the selection, select all filtered windows, or quickly tile selected windows. If a search or a filter hides one of two [checked windows][batch-selection-settings], the [selection summary][batch-selection-settings] still accounts for both.
 
