@@ -85,7 +85,7 @@ SWIFT
 space_source = File.read("#{root}/DockDoor/Extensions/CoreGraphics/CGWindowID.swift")
 fixture += "\nextension UInt32 {\n" + swift_function(space_source, '    func cgsSpaces()') + "\n" + swift_function(space_source, '    func cgsSpacesIfAvailable()') + "\n}\n"
 fixture += policy + "\n"
-fixture += "\nfunc cachedSurvives(_ window: CachedWindow, entry: [String: AnyObject]?) -> Bool {\nlet geometryAliasWindowIDs: Set<UInt32> = []\nlet cgCandidates = entry.map { [$0] } ?? []\nlet activeSpaceIDs: Set<Int> = [4]\nlet managedSpaceIDs: Set<Int> = [4, 7]\n" + cache_decision + "\nreturn !shouldRemove\n}\n"
+fixture += "\nfunc cachedSurvives(_ window: CachedWindow, entry: [String: AnyObject]?) -> Bool {\nlet geometryAliasWindowIDs: Set<UInt32> = []; let backgroundTabIDs: Set<UInt32> = []\nlet cgCandidates = entry.map { [$0] } ?? []\nlet activeSpaceIDs: Set<Int> = [4]\nlet managedSpaceIDs: Set<Int> = [4, 7]\n" + cache_decision + "\nreturn !shouldRemove\n}\n"
 fixture += <<~'SWIFT'
 @main struct Checks {
  static func accepted(minimized: Bool = true, hidden: Bool = false, fullscreen: Bool = false, onscreen: Bool = false, captured: Bool = false) -> Bool {
@@ -124,6 +124,12 @@ fixture += <<~'SWIFT'
    }
   }
   Server.spaces = []; Server.ordered = false
+  precondition(!accepted(minimized:false,fullscreen:true), "A never-shown, unspaced fullscreen duplicate must stay excluded")
+  Defaults.collapse = false
+  precondition(!accepted(minimized:false), "Unproven phantom windows remain excluded")
+  precondition(shouldAcceptWindow(axWindow: AXUIElement(), windowID: 1, cgEntry: [:], app: NSRunningApplication(), activeSpaceIDs: [4], scBacked: false, backgroundNativeTabIDs: [1]))
+  Defaults.collapse = true
+  precondition(!shouldAcceptWindow(axWindow: AXUIElement(), windowID: 1, cgEntry: [:], app: NSRunningApplication(), activeSpaceIDs: [4], scBacked: false, backgroundNativeTabIDs: [1]))
   let before = Server.reads
   Defaults.collapse = false; precondition(accepted()); precondition(Server.reads == before)
   Defaults.collapse = true; precondition(!accepted()); precondition(Server.reads == before+1)
@@ -179,13 +185,14 @@ fixture += <<~'SWIFT'
       let baseline = baselineAcceptsWindow(axWindow:AXUIElement(minimized:minimized,fullscreen:fullscreen),windowID:1,
        cgEntry:[kCGWindowIsOnscreen as String:NSNumber(value:onscreen)],app:NSRunningApplication(isHidden:hidden),activeSpaceIDs:[4],scBacked:captured)
       let excludedTab = collapse && (minimized || hidden) && !fullscreen && !onscreen && !captured && spaces.isEmpty && ordered == false
-      precondition(accepted(minimized:minimized,hidden:hidden,fullscreen:fullscreen,onscreen:onscreen,captured:captured) == (baseline && !excludedTab))
+      let fullscreenPhantom = fullscreen && !hidden && !minimized && !onscreen && !captured && spaces.isEmpty && ordered == false
+      precondition(accepted(minimized:minimized,hidden:hidden,fullscreen:fullscreen,onscreen:onscreen,captured:captured) == (baseline && !excludedTab && !fullscreenPhantom))
       comparisons += 1
      }
     }
    }
   }
-  print("PASS \(comparisons) baseline comparisons: only the intended enabled, minimized/hidden, unassigned, ordered-out state changes")
+  print("PASS \(comparisons) baseline comparisons: collapsed minimized/hidden tabs and never-shown fullscreen duplicates excluded")
   print("PASS production discovery: unlearned 3-to-15 regression, disabled behavior, real minimized/hidden/off-Space windows, fullscreen/SCK/on-screen/error fallbacks and native-query gates")
   print("PASS production cache cleanup: valid/invalid/missing records, hidden/minimized/fullscreen/unknown states, native-query failures and disabled/mapped query gates")
  }

@@ -91,6 +91,7 @@ struct CardGridScrollView: NSViewRepresentable {
 
         var onOffsetChange: ((CGFloat) -> Void)?
         var onScrollStateChange: ((_ scrolledFromStart: Bool, _ scrolledToEnd: Bool) -> Void)?
+        var onSizeChange: (() -> Void)?
         var isInteractive = true
 
         var contentSize: CGSize = .zero {
@@ -148,6 +149,7 @@ struct CardGridScrollView: NSViewRepresentable {
             super.setFrameSize(newSize)
             setOffset(offset)
             commit()
+            onSizeChange?()
         }
 
         override func scrollWheel(with event: NSEvent) {
@@ -292,6 +294,7 @@ struct CardGridScrollView: NSViewRepresentable {
         private var makeCard: ((FlowItem) -> AnyView)?
         private var onHoverIndexChange: ((Int, CGPoint?) -> Bool)?
         private var pendingItems: [FlowItem] = []
+        private var needsSelectionReveal = false
         private var cancellables: Set<AnyCancellable> = []
         private(set) var contentSize: CGSize = .zero
         private var selectionEdgeAutoScrollEnabled = false
@@ -336,6 +339,7 @@ struct CardGridScrollView: NSViewRepresentable {
             container.onScrollStateChange = { [weak self] fromStart, toEnd in
                 self?.scrollStateChanged(fromStart: fromStart, toEnd: toEnd)
             }
+            container.onSizeChange = { [weak self] in self?.revealSelectionIfNeeded() }
 
             representable.coordinator.selection.$currIndex
                 .dropFirst()
@@ -524,6 +528,8 @@ struct CardGridScrollView: NSViewRepresentable {
             if !pendingItems.isEmpty {
                 DispatchQueue.main.async { [weak self] in self?.materializePending(onlyVisible: false) }
             }
+
+            needsSelectionReveal = true
         }
 
         @discardableResult
@@ -618,13 +624,19 @@ struct CardGridScrollView: NSViewRepresentable {
             }
         }
 
-        private func scrollToSelection(_ index: Int) {
+        private func revealSelectionIfNeeded() {
+            guard needsSelectionReveal, let container, !container.bounds.isEmpty, let previewCoordinator else { return }
+            needsSelectionReveal = false
+            scrollToSelection(previewCoordinator.currIndex, animated: false)
+        }
+
+        private func scrollToSelection(_ index: Int, animated: Bool = true) {
             guard let container, let previewCoordinator, previewCoordinator.shouldScrollToIndex,
                   let frame = frames[.window(index)]
             else { return }
             let range = container.scrollsVertically ? frame.minY ... frame.maxY : frame.minX ... frame.maxX
             let inset = Defaults[.centerOutOfViewSelections] ? 0 : (layout?.inset ?? 0)
-            container.reveal(range, inset: inset, animated: true)
+            container.reveal(range, inset: inset, animated: animated)
         }
     }
 }

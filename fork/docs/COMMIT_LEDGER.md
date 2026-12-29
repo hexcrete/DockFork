@@ -1599,3 +1599,39 @@ Coverage ends at `ae951cbb106fa156f627e32af638e0e8240590c8`. On December 13, 202
 | [`842d0cc3`](https://github.com/hexcrete/DockFork/commit/842d0cc392fbc594979cd34c831cdb589f57537a) | Generalize older release examples and testing details without changing artifacts. | Documentation | 4 |
 
 Coverage ends at `842d0cc392fbc594979cd34c831cdb589f57537a`, verified against Git. The pending documentation cleanup separates the public showcase/download/install path from developer history, build instructions and media planning. Historical build-guide checkpoints are retained in the development record. No application source, preset or published release artifact changes; no build or native testing is required for this documentation-only edit. Record its exact commit and changed-file count in the next ledger update after committing.
+
+## Showcase and stable upstream integration
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [`2e11dd5d`](https://github.com/hexcrete/DockFork/commit/2e11dd5d1dbba9e8eec4984ea6ac4fb47511fac1) | docs: separate public showcase and installation from developer records | Documentation | 7 |
+| [`5210320f`](https://github.com/hexcrete/DockFork/commit/5210320fed256f240292f5ca54c33cbaa5d77013) | docs: separate Window Preview Keyboard Shortcuts to its own section in the showcase README | Documentation | 1 |
+| [`1e61bb88`](https://github.com/hexcrete/DockFork/commit/1e61bb881afb8d20a59d60295a34a23d04dd4cff) | docs: changes in showcase README | Documentation | 1 |
+| [`2882ac5d`](https://github.com/hexcrete/DockFork/commit/2882ac5dc0c03b2b9c4676266a6366b644c35a1a) | docs: highlight window state and Space indicator placement | Documentation | 1 |
+| [`86781dea`](https://github.com/ejbills/DockDoor/commit/86781deacd5b1653ffdcc39357795ebc75d8098b) | feat: keep window controls on minimized/hidden previews, with a setting to turn them off | Upstream | 6 |
+| [`0b010629`](https://github.com/ejbills/DockDoor/commit/0b010629cb7a0a90a5d5822fa453934f0c91a32f) | fix: show a preview for each native tab, including tabs that were never focused | Upstream | 2 |
+| [`fd37c361`](https://github.com/ejbills/DockDoor/commit/fd37c361c427f23c2cbe9b2dc6797c66aa9717fb) | fix: run Dock preview hover actions in the compact list | Upstream | 3 |
+| [`dfa1b81b`](https://github.com/ejbills/DockDoor/commit/dfa1b81b0c9129e78fab07ef75d30d31c37f1e6d) | fix: respect the disable dock styling setting for traffic lights in the compact list | Upstream | 1 |
+| [`effa9382`](https://github.com/ejbills/DockDoor/commit/effa9382279ba84388ec50ac927a951541c7a51e) | fix: keep the window switcher open after quitting an app from a preview's quit button | Upstream | 1 |
+| [`c7c5ab1f`](https://github.com/ejbills/DockDoor/commit/c7c5ab1f9390381d5f1620e2f732fd44025c4e9c) | fix: close tabs from the pinch gesture using the tab's own close action, in any language | Upstream | 1 |
+| [`661b48bd`](https://github.com/ejbills/DockDoor/commit/661b48bdeb3759ce688d0e5ca246fbf64c9dae99) | fix: hide the active app indicator when an app hides the Dock through its presentation options | Upstream | 1 |
+| [`8662d18e`](https://github.com/ejbills/DockDoor/commit/8662d18efd5ba47b2cbddb3172b311e5e83657b6) | fix: skip the never-shown duplicate window an app keeps while in full screen | Upstream | 1 |
+| [`1ee2ad08`](https://github.com/ejbills/DockDoor/commit/1ee2ad08feccd2996a5a40f25b64b5c70aaf75c0) | fix: bring windows to the current Space on macOS 27.3 by moving the whole app, since single-window moves are rejected there | Upstream | 3 |
+| [`edd65ed7`](https://github.com/ejbills/DockDoor/commit/edd65ed7582f7beb7f73375c87413125f5370a70) | feat: guide the manual permission grant on macOS 27.3 with a step-by-step panel beside System Settings, name permissions as macOS does, and explain why DockDoor needs them | Upstream | 11 |
+| [`53e82aa4`](https://github.com/ejbills/DockDoor/commit/53e82aa43883b6dd40752e61b40b8833182e6521) | fix: distinguish app instances with separate Dock icons (#1667) | Upstream | 9 |
+| [`bf100c26`](https://github.com/ejbills/DockDoor/commit/bf100c26f5a2e85a344dfef2ac22571b522a54a8) | feat: search windows from the Cmd+Tab switcher (#1709) | Upstream | 10 |
+| [`1c5a17b9`](https://github.com/ejbills/DockDoor/commit/1c5a17b976c9ea2a12b8299a8f7bad7ac6f67d82) | feat: open the switcher on the last window with the backward key (#1723) | Upstream | 14 |
+| [`686bb0fb`](https://github.com/ejbills/DockDoor/commit/686bb0fb598dc11b8b7eb4675db76d75f5c051ff) | fix: validate cursor over dock item before showing folder preview (#1743) | Upstream | 1 |
+| [`a72f3657`](https://github.com/ejbills/DockDoor/commit/a72f36570ad4103cf1873da3e3285d7eff3358c2) | chore: sync macOS app localizations with Crowdin (#1774) | Upstream | 1 |
+| [`3b952e7d`](https://github.com/ejbills/DockDoor/commit/3b952e7d3aa60fba535080a7a21503c3ec997b8f) | fix: use plural variations for app counts instead of appending an English s | Upstream | 4 |
+| [`b9f6e480`](https://github.com/ejbills/DockDoor/commit/b9f6e480d344d97d270e7114dc7560cf833f6f2e) | fix: ignore the macOS 27 Siri input window hosted inside the focused app | Upstream | 1 |
+| [`3e976d5a`](https://github.com/ejbills/DockDoor/commit/3e976d5afb06e3d582d5d41192eeb8ee4dc79a3f) | chore: Update appcast with DockDoor v1.42.6 | Upstream | 1 |
+| [`4b4937c8`](https://github.com/ejbills/DockDoor/commit/4b4937c824f3f94bbe2b923b069096a080b47a60) | chore: update changelog for 1.42.6 | Upstream | 1 |
+| [`7e2f2e0e`](https://github.com/ejbills/DockDoor/commit/7e2f2e0e0c1c1214a88dd69fb28f884fe9bfa1c4) | feat(site): explain why DockDoor needs System & App Protection Override on macOS 27.3 and how to ask Apple to change it | Upstream | 10 |
+| [`68704b0c`](https://github.com/ejbills/DockDoor/commit/68704b0c8f28b03621dc1a7df398bec2c5c45b76) | fix: keep window buttons in place when minimizing from a preview | Upstream | 6 |
+| [`a15e5540`](https://github.com/ejbills/DockDoor/commit/a15e554026289df6fb1dff4e0213e235fcf6f8fc) | fix: bring the active app indicator back after an app leaves full screen without a Space change | Upstream | 1 |
+| [`49086255`](https://github.com/ejbills/DockDoor/commit/49086255fc1fe2c93c65c7786888536dd91c954c) | fix: keep the Dock from hiding during previews on macOS 26 and earlier | Upstream | 1 |
+| [`9da4ab16`](https://github.com/ejbills/DockDoor/commit/9da4ab1632bf0b44666dec6f0a6201b1e5af2c0b) | fix: show the right permission guide step when DockDoor is added from Recently Requested | Upstream | 1 |
+| [`70ecc701`](https://github.com/ejbills/DockDoor/commit/70ecc701966819693a1c6bd5509a657d2a07a829) | chore: sync macOS app localizations with Crowdin (#1776) | Upstream | 1 |
+
+Coverage includes the four documentation commits through 2882ac5dc0c03b2b9c4676266a6366b644c35a1a and all 25 incoming commits through 70ecc701966819693a1c6bd5509a657d2a07a829. The user verified the development build before final review. The next ledger entry will record the resulting merge hash and first-parent count.

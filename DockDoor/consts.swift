@@ -328,6 +328,14 @@ enum WindowSwitcherShortcutResolver {
         return nil
     }
 
+    static func cmdTabSearchConflict(mainKeybind: UserKeyBind) -> AlternateSwitcherShortcutConflict? {
+        let key = Defaults[.searchTriggerKey]
+        guard key != .max else { return nil }
+        if key == Defaults[.cmdTabCycleKey] || key == Defaults[.cmdTabBackwardCycleKey] || key == UInt16(kVK_ANSI_Grave) { return .duplicate }
+        let command = UserKeyBind(keyCode: UInt16(kVK_Tab), modifierFlags: Int(CGEventFlags.maskCommand.rawValue))
+        return dependentKeyConflict(key, previewKeybind: command, mainKeybind: mainKeybind)
+    }
+
     private static func dependentKeyConflict(_ key: UInt16, previewKeybind: UserKeyBind, mainKeybind: UserKeyBind) -> AlternateSwitcherShortcutConflict? {
         guard key != .max else { return nil }
         if conflictsWithSpacesShortcut(keyCode: key, modifierFlags: previewKeybind.modifierFlags,
@@ -686,6 +694,7 @@ extension Defaults.Keys {
     static let searchFuzziness = Key<Int>("searchFuzziness", default: 3)
     static let useClassicWindowOrdering = Key<Bool>("useClassicWindowOrdering", default: true)
     static let startPersistentSwitcherUnhighlighted = Key<Bool>("startPersistentSwitcherUnhighlighted", default: false)
+    static let startOnLastWindowWhenOpeningBackward = Key<Bool>("startOnLastWindowWhenOpeningBackward", default: false)
     static let includeHiddenWindowsInSwitcher = Key<Bool>("includeHiddenWindowsInSwitcher", default: true)
     static let includeHiddenWindowsInDockPreview = Key<Bool>("includeHiddenWindowsInDockPreview", default: true)
     static let includeHiddenWindowsInCmdTab = Key<Bool>("includeHiddenWindowsInCmdTab", default: true)
@@ -767,6 +776,7 @@ extension Defaults.Keys {
     static let enabledTrafficLightButtons = Key<Set<WindowAction>>("enabledTrafficLightButtons", default: [.quit, .close, .minimize, .toggleFullScreen])
     static let useMonochromeTrafficLights = Key<Bool>("useMonochromeTrafficLights", default: false)
     static let trafficLightButtonScale = Key<CGFloat>("trafficLightButtonScale", default: 1.0)
+    static let showControlsOnMinimizedHidden = Key<Bool>("showControlsOnMinimizedHidden", default: true)
     static let dimMinimizedHiddenPreviews = Key<Bool>("showMinimizedHiddenLabels", default: true)
     // Retained for stored-preference compatibility; placement replaces this toggle.
     static let showDockPreviewSpaceNumberIndicator = Key<Bool>("showDockPreviewSpaceNumberIndicator", default: true)
@@ -1246,6 +1256,36 @@ enum WindowSwitcherHorizontalAnchor: String, CaseIterable, Defaults.Serializable
             String(localized: "Right", comment: "Window switcher horizontal anchor option")
         }
     }
+}
+
+enum SwitcherInitialSelection: CaseIterable, Identifiable {
+    case first
+    case second
+    case secondOrLast
+
+    var id: Self { self }
+
+    var localizedName: String {
+        switch self {
+        case .first:
+            String(localized: "First", comment: "Initial window selection option")
+        case .second:
+            String(localized: "Second", comment: "Initial window selection option")
+        case .secondOrLast:
+            String(localized: "Second/Last", comment: "Initial window selection option")
+        }
+    }
+
+    init(useClassicWindowOrdering: Bool, startOnLastWindowWhenOpeningBackward: Bool) {
+        if !useClassicWindowOrdering {
+            self = .first
+        } else {
+            self = startOnLastWindowWhenOpeningBackward ? .secondOrLast : .second
+        }
+    }
+
+    var usesClassicWindowOrdering: Bool { self != .first }
+    var startsOnLastWindowWhenOpeningBackward: Bool { self == .secondOrLast }
 }
 
 enum MouseFollowsFocusMode: String, CaseIterable, Defaults.Serializable {

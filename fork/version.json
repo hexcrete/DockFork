@@ -1,6 +1,6 @@
 {
   "forkVersion": "0.5.1",
-  "upstreamRelease": "1.42.5",
-  "upstreamReleaseCommit": "ad5d90bca4e1f3cbe661d4070ec2ad8a223a542b",
-  "upstreamCommit": "7d19f06b75604ac74112f82d6d867d46a456ac73"
+  "upstreamRelease": "1.42.7",
+  "upstreamReleaseCommit": "70ecc701966819693a1c6bd5509a657d2a07a829",
+  "upstreamCommit": "70ecc701966819693a1c6bd5509a657d2a07a829"
 }

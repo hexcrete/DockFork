@@ -73,7 +73,8 @@ struct WindowPreviewCompact: View, Equatable {
         resolvedTrafficLightButtons(
             for: windowInfo,
             configuredButtons: appearance.enabledTrafficLightButtons,
-            showWindowlessQuitButton: appearance.showWindowlessAppQuitButton
+            showWindowlessQuitButton: appearance.showWindowlessAppQuitButton,
+            showControlsOnMinimizedHidden: appearance.showControlsOnMinimizedHidden
         )
     }
 

@@ -160,6 +160,7 @@ struct MainSettingsView: View {
                 Defaults[.ignoreAppsWithSingleWindowInCmdTab] = Defaults.Keys.ignoreAppsWithSingleWindowInCmdTab.defaultValue
                 Defaults[.useClassicWindowOrdering] = Defaults.Keys.useClassicWindowOrdering.defaultValue
                 Defaults[.startPersistentSwitcherUnhighlighted] = Defaults.Keys.startPersistentSwitcherUnhighlighted.defaultValue
+                Defaults[.startOnLastWindowWhenOpeningBackward] = Defaults.Keys.startOnLastWindowWhenOpeningBackward.defaultValue
                 Defaults[.limitSwitcherToFrontmostApp] = Defaults.Keys.limitSwitcherToFrontmostApp.defaultValue
                 Defaults[.fullscreenAppBlacklist] = Defaults.Keys.fullscreenAppBlacklist.defaultValue
 
@@ -184,6 +185,7 @@ struct MainSettingsView: View {
                 Defaults.reset(.enableActionFeedback, .actionFeedbackPosition, .showMouseFollowsFocusFeedback)
                 Defaults.reset(.disableTitleBarGesturesOverInteractiveElements)
                 Defaults.reset(.strictTitleBarGestureDetection)
+                Defaults.reset(.showControlsOnMinimizedHidden)
                 Defaults.reset(.centerOutOfViewSelections)
                 Defaults.reset(.dockPreviewSpaceNumberIndicatorPlacement, .switcherSpaceNumberIndicatorPlacement, .cmdTabSpaceNumberIndicatorPlacement)
                 Defaults[.movingResizingPostActionBehavior] = Defaults.Keys.movingResizingPostActionBehavior.defaultValue

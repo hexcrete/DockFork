@@ -154,12 +154,24 @@ reactivation = activation.index('if wasOwnerActive {', main_write)
 abort 'Already-active reactivation must follow raise/Main and retain cancellation ownership' unless reactivation && activation[reactivation, 650].include?('guard isActive(), !window.ownerApp.isTerminated') && activation[reactivation, 650].include?('request.finish(true)')
 puts 'PASS 1.42.2 merge contracts: fork shortcut/settings preservation, pinned/cached mocks, permission timers, AX observer teardown and guarded post-raise reactivation'
 
+dock = File.read("#{root}/DockDoor/Utilities/DockObserver.swift")
+resolver = block(dock, '    func resolveInstances(')
+abort 'A single Dock icon with multiple processes must use the same identity checks as duplicate icons' unless resolver.include?('if items.count > 1 || apps.count > 1 {')
+abort 'A title-only Dock match must not pick the first of several apps' unless block(dock, '    private static func unidentifiedDockItemStatus(').include?('DockAppInstanceOrdering.uniqueApplication(')
 cmd_tab = File.read("#{root}/DockDoor/Utilities/DockObserver+CmdTab.swift")
 subscription = block(cmd_tab, '    private func subscribeToProcessSwitcher(')
 abort 'Confirmed Cmd+Tab ownership must release an existing Dock reveal tap' unless subscription.include?("DockObserver.isCmdTabSwitcherActive = true\n            previewCoordinator.releaseDockReveal()")
 panel = File.read("#{root}/DockDoor/Views/Hover Window/Shared Components/SharedPreviewWindowCoordinator.swift")
 reveal = block(panel, '    private func keepDockRevealed(')
 abort 'A late Dock preview must not acquire a reveal tap during Cmd+Tab' unless reveal.index('!DockObserver.isCmdTabSwitcherActive,') && reveal.index('!DockObserver.isCmdTabSwitcherActive,') < reveal.index('DockUtils.dockRevealTarget()')
+abort 'Dock exits must only be suppressed before macOS 27 and while a preview is visible' unless reveal.include?('guard isVisible, Defaults[.preventDockHide]') && reveal.include?('if #available(macOS 27, *) { .listenOnly } else { .defaultTap }') && reveal.include?('if #unavailable(macOS 27) { return nil }')
+abort 'Per-window actions must not move an entire process' if block(util, '    static func moveWindow(').include?('moveWindows(ofProcess:') || block(util, '    static func moveWindowConfirmed(').include?('moveWindows(ofProcess:')
+app_move = block(util, '    static func moveAppWindowsToCurrentManagedSpace(')
+abort 'Whole-process Space moves require app scope and cache reconciliation' unless app_move.include?('guard request.containsApp(pid)') && app_move.include?('WindowSpaces.moveWindows(ofProcess: pid') && app_move.include?('scheduleCachedWindowMetadataReconciliation(pid: pid')
+keyboard = File.read("#{root}/DockDoor/Utilities/KeybindHelper.swift")
+search = block(keyboard,'            if DockObserver.isCmdTabSwitcherActive, DockObserver.isCmdTabSearchSession {')
+abort 'Cmd+Tab search typing must bypass actions and Space shortcuts' unless search.include?('searchOrNavigationAction(') && !search.include?('determineActionForKeyDown') && keyboard.index(search) < keyboard.index('if let spaceNumber = numberedSpaceShortcut(event: event)')
+abort 'Cmd+Tab search must honor shortcut conflicts' unless block(keyboard,'    private func canBeginCmdTabSearch(').include?('cmdTabSearchConflict(')
 puts 'PASS Dock reveal handoff: confirmed Cmd+Tab releases the old tap and gates late Dock reveal'
 
 dock_release = <<~'SWIFT'

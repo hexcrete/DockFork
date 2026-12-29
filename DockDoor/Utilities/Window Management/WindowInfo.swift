@@ -818,6 +818,9 @@ extension WindowInfo {
                         return
                     }
                     WindowUtil.updateTimestampOptimistically(for: window)
+                    if window.isMinimized {
+                        WindowUtil.updateCachedWindowState(window, isMinimized: false)
+                    }
                     if wasOwnerActive {
                         DispatchQueue.main.async {
                             guard isActive(), !window.ownerApp.isTerminated else {

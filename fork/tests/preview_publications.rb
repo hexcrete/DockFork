@@ -43,6 +43,7 @@ SWIFT
   var isDraggingPreview=false,isPointerSelecting=false,windowSwitcherActive=true
   var hasMovedSinceOpen=true
   var tapStateDidChange:(()->Void)?,onNavigationTargetChanged:(()->Void)?
+  var onSelectedIndexChanged:((Int)->Void)?
   var range=false,rangeEnds=0
   func endSelectionRange(){if range{range=false;rangeEnds+=1}}
   func extendSelectionRange(through:PreviewWindowIdentity){}
@@ -144,6 +145,7 @@ source+=<<~'SWIFT'
     var sources:[String]=[]
     a.objectWillChange.sink{sources.append(String(describing:a.selectionInputSource))}.store(in:&tokens)
     let beforeSource=parents,snapshotCount=taps
+    var notifications:[Int]=[];a.onSelectedIndexChanged={notifications.append($0)}
     a.setIndex(to:101,shouldScroll:false,source:.keyboard)
     precondition(a.currIndex==101 && a.selectionInputSource == .keyboard && taps==snapshotCount)
     a.clearSelectionIfMouseSource();precondition(a.currIndex==101)
@@ -154,6 +156,7 @@ source+=<<~'SWIFT'
     precondition(children==oldChildCount+1 && a.shouldScrollToIndex)
     a.range=true;a.setIndex(to:102,shouldScroll:false,source:.mouse)
     precondition(!a.range && a.rangeEnds==1)
+    precondition(notifications == [102],"Only changed highlights should sync to native Cmd+Tab")
     _=c.hover(101,nil);precondition(a.currIndex==102,"Late exits must not erase the new highlight")
    }
   }

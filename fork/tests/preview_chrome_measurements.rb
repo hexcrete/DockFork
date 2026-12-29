@@ -48,7 +48,7 @@ SWIFT
 source+="extension WindowTitleFontSize {\n"+block(preview,'    var appKitTextStyle:')+"\n}\n"
 source+=<<~'SWIFT'
 struct PreviewAppearanceSettings:Equatable {
- var showSpaceNumberIndicator=false,showWindowlessAppQuitButton=true
+ var showSpaceNumberIndicator=false,showWindowlessAppQuitButton=true,showControlsOnMinimizedHidden=true
  var enabledTrafficLightButtons:Set<WindowAction>=[.close,.quit,.minimize]
  var windowStateIndicatorPlacement=WindowStateIndicatorPlacement.onWindowPreviews
  var windowTitleFontSize=WindowTitleFontSize.body,windowStateIndicatorFontSize=WindowTitleFontSize.body

@@ -8,7 +8,12 @@ struct WindowSwitcherKeybindSection: View {
     @Default(.fullscreenAppBlacklist) var fullscreenAppBlacklist
     @Default(.requireShiftTabToGoBack) var requireShiftTabToGoBack
     @Default(.switcherBackwardKeyCode) var switcherBackwardKeyCode
+    @Default(.useClassicWindowOrdering) var useClassicWindowOrdering
+    @Default(.startOnLastWindowWhenOpeningBackward) var startOnLastWindowWhenOpeningBackward
     @Default(.windowSwitcherSelectionKeyCode) var selectionKeyCode
+    @Default(.enableCmdTabEnhancements) private var enableCmdTabEnhancements
+    @Default(.cmdTabCycleKey) private var cmdTabCycleKey
+    @Default(.cmdTabBackwardCycleKey) private var cmdTabBackwardCycleKey
     @Default(.enableVimMotions) var enableVimMotions
     @Default(.passArrowsThroughToSystem) var passArrowsThroughToSystem
     @Default(.showSettingsDescriptions) var showSettingsDescriptions
@@ -65,7 +70,10 @@ struct WindowSwitcherKeybindSection: View {
                     SettingsKeyCaptureControls(keyCode: $searchTriggerKey, defaultKeyCode: Defaults.Keys.searchTriggerKey.defaultValue, modifierLabel: modifierConverter.toSymbol(searchShortcutKeybind), conflict: searchShortcutConflict)
                 }
                 .settingsSearchTarget("gestures.searchTriggerKey")
-                .settingsAnnotation("The key that activates search while the window switcher is open.")
+                .settingsAnnotation("Press this key to search the Window Switcher. With Cmd+Tab enhancements enabled, hold Command and press it to search across apps.")
+                if enableCmdTabEnhancements, cmdTabSearchHasConflict {
+                    SettingsCallout(tone: .warning, icon: "exclamationmark.triangle", message: Text("This key conflicts with another Cmd+Tab shortcut. Search is disabled in Cmd+Tab."))
+                }
             }
         }
         .onChange(of: keybindModel.isRecording) { recording in
@@ -167,6 +175,9 @@ struct WindowSwitcherKeybindSection: View {
             HStack(spacing: 8) {
                 if let keybind = keybindModel.currentKeybind {
                     KeyCapView(text: KeyboardLabel.localizedKey(for: keybind.keyCode), symbol: nil)
+                    if isShadowedWhenOpeningBackward(keybind) {
+                        backwardKeyWarning
+                    }
                 } else {
                     Text("No shortcut set").foregroundStyle(.secondary)
                 }
@@ -205,8 +216,28 @@ struct WindowSwitcherKeybindSection: View {
         keybindModel.currentKeybind == Self.defaultKeybind
     }
 
+    private func isShadowedWhenOpeningBackward(_ shortcut: UserKeyBind) -> Bool {
+        guard useClassicWindowOrdering, startOnLastWindowWhenOpeningBackward,
+              let modifier = ShortcutModifier(keyCode: switcherBackwardKeyCode) else { return false }
+        let alternates = WindowSwitcherShortcutResolver.resolvedAlternateShortcuts(
+            alternateSwitcherShortcuts, mainKeybind: mainKeybind, previewShortcuts: cmdShortcuts
+        )
+        return ([mainKeybind] + alternates.map(\.keybind)).contains { modifier.turns(shortcut, into: $0) }
+    }
+
+    private var backwardKeyWarning: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(.yellow)
+            .help(String(localized: "Holding \(KeyboardLabel.localizedKey(for: switcherBackwardKeyCode)) with this shortcut triggers another window switcher shortcut, so it can't open the Switcher on the last window."))
+    }
+
     private var searchShortcutKeybind: UserKeyBind {
         WindowSwitcherShortcutResolver.dependentShortcutKeybind(mainKeybind, ignoreModifierSide: ignoreMainModifierSideForDependentShortcuts)
+    }
+
+    private var cmdTabSearchHasConflict: Bool {
+        let _ = (cmdTabCycleKey, cmdTabBackwardCycleKey, searchTriggerKey, cmdShortcuts, alternateSwitcherShortcuts)
+        return WindowSwitcherShortcutResolver.cmdTabSearchConflict(mainKeybind: mainKeybind) != nil
     }
 
     private var searchShortcutConflict: AlternateSwitcherShortcutConflict? {
@@ -324,6 +355,11 @@ struct WindowSwitcherKeybindSection: View {
                                              modifierFlags: alternateModifierBinding(for: id))
                         }
                         SettingsShortcutConflictWarning(conflict: conflict)
+                        if conflict == nil, !shortcut.quickSwitch, !shortcut.persistent,
+                           let binding = shortcut.resolvedKeybind(mainKeybind: mainKeybind), isShadowedWhenOpeningBackward(binding)
+                        {
+                            backwardKeyWarning
+                        }
                     }
                 } options: {
                     SettingsShortcutModePicker(selection: alternateModeBinding(for: id))

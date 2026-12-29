@@ -377,10 +377,11 @@ extension WindowPreviewHoverContainer {
         previewMaxRows: Int,
         switcherMaxRows: Int,
         totalItems: Int? = nil,
-        accessoryHeight: CGFloat = 0
+        accessoryHeight: CGFloat = 0,
+        maxHeight: CGFloat? = nil
     ) -> (maxColumns: Int, maxRows: Int) {
         let screenWidth = bestGuessMonitor.visibleFrame.width
-        let screenHeight = max(0, bestGuessMonitor.visibleFrame.height - accessoryHeight)
+        let screenHeight = max(0, min(bestGuessMonitor.visibleFrame.height, maxHeight ?? .greatestFiniteMagnitude) - accessoryHeight)
         let metrics = PreviewLayoutMetrics.regular(paddingMultiplier: Defaults[.globalPaddingMultiplier])
         let itemSpacing = metrics.itemSpacing
         let globalPadding = metrics.totalPanelInset * 2

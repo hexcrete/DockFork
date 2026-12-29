@@ -4,6 +4,12 @@ Internal media-planning document for maintainers, not a public feature guide. Se
 
 Capture plan for DockFork 0.5.1 and labeled development follow-ups. The full attribution review was conducted November 5, 2026 against published DockFork 0.5.0 source `5da34593` and incorporated upstream `c58cf6c0`. Implementation history and validation belong in the [commit ledger](COMMIT_LEDGER.md); feature explanations belong in [Changes and Showcase](CHANGES_AND_SHOWCASE.md).
 
+## 1.42.7 integration checks
+
+- Compare minimized and hidden previews in regular and Compact layouts with traffic lights on and off. Check the fork's independent Space number, state placement and dimming controls.
+- Verify native Cmd+Tab search, Command release, Escape, and Second/Last opening in an overflowing list. Credit these features to upstream. Only the standalone switcher should have a Spaces Bar.
+- Use disposable windows for native-tab closing and Space moves. Check Dock auto-hide across a Desktop change with previews enabled and disabled. No new captures are claimed.
+
 ## Capture Status
 
 All existing capture IDs and unchecked states are preserved. The [visual showcase](../showcase/README.md) presents selected captures. It does not certify every scenario in a checklist row. Selection M01/M02 and menu M01/M02 retain their original IDs; qualify them by section.

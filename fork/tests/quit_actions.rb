@@ -42,6 +42,10 @@ import Foundation
 typealias pid_t = Int32
 struct ManagedSpaceDestination { let id: Int }
 enum WindowSpaces {
+ static var requiresSpaceMoveConfirmation = false
+ static func managedDisplays() -> [Int] { [1] }
+ static func currentManagedSpaceID(in displays:[Int]) -> Int? { 1 }
+ static func destination(forSpaceID id:Int, in displays:[Int])->ManagedSpaceDestination? { .init(id:id) }
  static var sources: [Int: Set<Int>] = [:]
  static func sourceSpaceIDs(for window: WindowInfo) -> Set<Int> { sources[window.id] ?? [1] }
 }
@@ -152,6 +156,10 @@ enum WindowUtil {
  static func closeAllWindows(for app: App, preferredWindows: [WindowInfo]? = nil, feedback: ActionFeedbackHandle? = nil) -> Int { 0 }
  static func hasOnlyFullscreenWindows(for app: App) -> Bool { false }
  static func openNewWindow(app: App) -> Bool { true }
+ static func movePreviewWindows(_ windows:[WindowInfo],to destination:ManagedSpaceDestination,request:WindowActionRequest,followsDestination:Bool,dismissPreviews:(()->Void)?,mayFollow:()->Bool,isRequestActive:()->Bool,feedback:ActionFeedbackHandle?) async -> PreviewBatchResult {
+  precondition(!followsDestination && !mayFollow() && isRequestActive())
+  return PreviewBatchResult(failed:windows.map(PreviewWindowIdentity.init))
+ }
  static func moveWindowToCurrentManagedSpace(_ window:WindowInfo)->Bool {spaceCalls.append(window.id);return true}
  @MainActor static func canBringWindowToFrontWithoutSpaceSwitch(_ window: WindowInfo) -> Bool { !offSpace.contains(window.id) }
  static func setHiddenStateConfirmed(for app: App, isHidden: Bool, fullscreenCandidates: [AX] = [], beforeChange: (@MainActor (Bool) -> Bool)? = nil) async -> Bool { hiddenRequests.append((app.processIdentifier, isHidden)); return true }
@@ -273,6 +281,8 @@ source += <<~'SWIFT'
   precondition(WindowAction.closeAllWindows.previewTargets(from: [wine, native]).map(\.id) == [native.id])
   precondition(WindowAction.minimize.batchTargetState(for: [wine, native]) == false)
 let toolbar=Set([WindowAction.quit,.close,.minimize,.toggleFullScreen,.maximize,.bringToCurrentSpace,.openNewWindow])
+precondition(resolvedTrafficLightButtons(for:native,configuredButtons:toolbar,showWindowlessQuitButton:true,showControlsOnMinimizedHidden:false).isEmpty)
+precondition(resolvedTrafficLightButtons(for:normal,configuredButtons:toolbar,showWindowlessQuitButton:true,showControlsOnMinimizedHidden:false)==toolbar)
 for fullscreen:Bool? in [false,true,nil] {
  for hidden in [false,true] {
   var target=normal
@@ -280,6 +290,7 @@ for fullscreen:Bool? in [false,true,nil] {
   target.app.isHidden=hidden
   let expected=fullscreen == true ? toolbar.subtracting([.minimize,.maximize,.bringToCurrentSpace]):toolbar
   precondition(resolvedTrafficLightButtons(for:target,configuredButtons:toolbar,showWindowlessQuitButton:true)==expected,"Fullscreen toolbar must reuse cached support rules without changing ordinary/hidden controls")
+  if target.isEffectivelyHiddenForUI { precondition(resolvedTrafficLightButtons(for:target,configuredButtons:toolbar,showWindowlessQuitButton:true,showControlsOnMinimizedHidden:false).isEmpty) }
   target.hasLimitedWindowControls=true
   precondition(resolvedTrafficLightButtons(for:target,configuredButtons:toolbar,showWindowlessQuitButton:true)==expected.intersection([.quit,.close]),"Limited controls must remain restricted after fullscreen filtering")
   target.isWindowlessApp=true
@@ -437,6 +448,10 @@ WindowUtil.focusCalls=[];WindowUtil.revealCalls=[]
 let acceptedSpace=ActionFeedbackHandle()
 _ = await WindowUtil.performPreviewBatchAction(.bringToCurrentSpace,on:geometry,feedback:acceptedSpace)
 precondition(WindowUtil.spaceCalls==[300,301] && acceptedSpace.states.count==2 && acceptedSpace.states.values.allSatisfy {$0 == .requested},"Legacy Space request acceptance was reported as verified completion")
+WindowSpaces.requiresSpaceMoveConfirmation=true
+let refusedMove = await WindowUtil.performPreviewBatchAction(.bringToCurrentSpace,on:[normal])
+precondition(refusedMove.succeeded.isEmpty && refusedMove.failed == [PreviewWindowIdentity(normal)] && WindowUtil.spaceCalls==[300,301],"An unconfirmed individual Space move must fail without an app-wide fallback")
+WindowSpaces.requiresSpaceMoveConfirmation=false
 precondition(WindowUtil.revealCalls.isEmpty && WindowUtil.focusCalls.isEmpty,"Bring to Current Space must respect foreground Off")
 Defaults.foreground=true
 WindowUtil.focusCalls=[];WindowUtil.revealFailures=[300]

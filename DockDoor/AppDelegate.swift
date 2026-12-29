@@ -504,7 +504,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         newWindow.standardWindowButton(.miniaturizeButton)?.isHidden = true
         newWindow.standardWindowButton(.zoomButton)?.isHidden = true
 
-        newWindow.level = .floating
+        newWindow.level = SystemPreferencesHelper.requiresManualGrant ? .normal : .floating
 
         let screenFrame = screen.visibleFrame
         let windowOrigin = NSPoint(
@@ -519,6 +519,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         newWindow.alphaValue = 0
         newWindow.show()
         newWindow.makeKeyAndOrderFront(nil)
+        newWindow.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true)
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.35

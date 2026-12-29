@@ -228,7 +228,7 @@ class WindowManipulationObservers {
         DebugLogger.log("activeSpaceDidChange")
         Task { @MainActor in
             let preservesBar: Bool
-            if Defaults[.enableSpacesBar], previewCoordinator.windowSwitcherCoordinator.windowSwitcherActive {
+            if Defaults[.enableSpacesBar], previewCoordinator.windowSwitcherCoordinator.windowSwitcherActive, !DockObserver.isCmdTabSearchSession {
                 let displays = WindowSpaces.managedDisplays(includeOwners: true)
                 WindowSpaces.recordBarSpaceVisits(displays)
                 preservesBar = previewCoordinator.preserveSpacesBarAfterSpaceChange(in: displays)
@@ -261,6 +261,9 @@ class WindowManipulationObservers {
         else {
             return
         }
+
+        DockObserver.activeInstance?.recordAppActivation(app)
+        ActiveAppIndicatorCoordinator.shared?.handleActiveAppChanged(app)
 
         let suppressActionDrivenDismissal = previewCoordinator.shouldSuppressActionDrivenActivationDismissal(
             for: app.processIdentifier
@@ -640,7 +643,10 @@ func axObserverCallback(observer: AXObserver, element: AXUIElement, notification
     let pid = pid_t(Int(bitPattern: userData))
     let notification = notificationName as String
     var key = "\(pid)-\(notification)"
-    if notification == kAXTitleChangedNotification, let windowID = try? element.cgWindowId() {
+    let isPerWindow = notification == kAXTitleChangedNotification
+        || notification == kAXWindowMiniaturizedNotification
+        || notification == kAXWindowDeminiaturizedNotification
+    if isPerWindow, let windowID = try? element.cgWindowId() {
         key += "-\(windowID)"
     }
 

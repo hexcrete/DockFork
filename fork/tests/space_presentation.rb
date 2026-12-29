@@ -23,6 +23,7 @@ refresh_panel = File.read("#{root}/DockDoor/Views/Hover Window/Shared Components
 refresh_shared = File.read("#{root}/DockDoor/Utilities/Window Management/WindowDiscoveryShared.swift")
 refresh_source = <<~'SWIFT'
 import AppKit
+enum DockObserver { static var isCmdTabSearchSession = false }
 struct ManagedSpaceDescriptor { let id: UInt64; var kind: Kind? = .desktop; var ownerPIDs: Set<Int> = []; enum Kind: Int { case desktop, fullscreen } }
 struct ManagedDisplayDescriptor { let identifier: String; var currentSpaceID: UInt64?; var spaces: [ManagedSpaceDescriptor] }
 enum Key { case enableSpacesBar, spacesBarRecentlyUsed, collapseNativeTabsIntoSingleWindow, spacesBarHideWhenSingle }
@@ -109,6 +110,10 @@ refresh_source += block(refresh_panel, '    private func setupFrameRefreshObserv
 refresh_source += <<~'SWIFT'
 @main struct RefreshChecks {
  @MainActor static func main() {
+  DockObserver.isCmdTabSearchSession=true
+  let nativeSearch=RefreshProbe(); nativeSearch.requestSpacesBarRefresh(.topology); nativeSearch.refreshSpacesBar()
+  precondition(DispatchQueue.work.isEmpty && World.queries == 0 && nativeSearch.hosts == 0)
+  DockObserver.isCmdTabSearchSession=false
   let combined=RefreshProbe();combined.setupFrameRefreshObserver()
   for _ in 0..<5 {combined.windowSwitcherCoordinator.onFrameRefreshNeeded?()}
   combined.requestSpacesBarRefresh(.topology)
@@ -269,6 +274,7 @@ Dir.mktmpdir('dockfork-space-filter-') do |dir|
 end
 intent_source = <<~'SWIFT'
 import AppKit
+enum DockObserver { static var isCmdTabSearchSession = false }
 typealias CGSSpaceID = UInt64
 typealias PreviewWindowIdentity = Int
 enum Key {case enableSpacesBar,spacesBarFilterWindows,spacesBarLabels}
@@ -1189,6 +1195,7 @@ enum ManagedSpacePresentation {
   let label: String
   var apps: [App] = []
   let isFullscreen = false
+  var hasFilterableWindows: Bool { apps.contains { !$0.windowIdentities.isEmpty } }
   var isSingleWindowFullscreen:Bool{false}
   let isCurrent = true
   func title(mode: SpaceMenuDisplayMode) -> String { label }
@@ -1262,7 +1269,7 @@ struct PillProbe: View {
  var showAnimations = false
  var reduceMotion = false
  var controlAnimationDuration = 0.1
- let showAppIcons = true
+ var showAppIcons = false
  var activateAppIcons = false
  let enableMouseHoverInSwitcher = true
  let uniformCardRadius = true
@@ -1277,7 +1284,7 @@ struct PillProbe: View {
  let badgeScale: CGFloat = 1
  let width: CGFloat
  let label: String
- var apps: [ManagedSpacePresentation.App] = []
+ var apps: [ManagedSpacePresentation.App] = [.init(application: NSRunningApplication.current, windowCount: 1)]
  var widths: [UInt64: CGFloat] { [1:width] }
  var labelTextWidths: [UInt64: CGFloat] { [1:(label as NSString).size(withAttributes:[.font:SpacesBarLayout.textFont]).width] }
  var filteredSpace: UInt64? = nil
@@ -1603,7 +1610,7 @@ precondition(SpacePillEvents.changes>0 && SpacePillEvents.ends==1 && SpacePillEv
 sendPill([(.leftMouseDown,CGPoint(x:20,y:20)),(.leftMouseUp,CGPoint(x:20,y:20))])
 precondition(SpacePillEvents.activations==1,"Normal pill clicks must still activate")
 let appIcon=ManagedSpacePresentation.App(application:NSRunningApplication.current,windowCount:1)
-dragPanel.contentView=NSHostingView(rootView:PillProbe(dragContents:{_,_,ended in if ended{SpacePillEvents.ends+=1}else{SpacePillEvents.changes+=1}},activateAppIcons:true,width:240,label:"1",apps:[appIcon]))
+dragPanel.contentView=NSHostingView(rootView:PillProbe(dragContents:{_,_,ended in if ended{SpacePillEvents.ends+=1}else{SpacePillEvents.changes+=1}},showAppIcons:true,activateAppIcons:true,width:240,label:"1",apps:[appIcon]))
 dragPanel.contentView?.layoutSubtreeIfNeeded();RunLoop.main.run(until:Date().addingTimeInterval(0.1))
 let iconX=(240+SpacesBarLayout.minimumLabelWidth+SpacesBarAppLayout.spacing)/2
 let beforeIcon=SpacePillEvents.ends
@@ -2439,7 +2446,7 @@ appearance_settings=File.read("#{root}/DockDoor/Views/Settings/Appearance/Genera
 reveal_title='Center out-of-view selections during keyboard navigation'
 reveal_description='When highlighting an out-of-view window or Space in an overflowing list, scroll it to the center. When off, scroll only enough to reveal it.'
 abort 'Selection reveal setting must use exact localized UI/search text and reset/default-on wiring' unless [appearance_settings,catalog].all?{|s|s.include?('appearance.centerOutOfViewSelections') && s.include?(reveal_title) && s.include?(reveal_description)} && reset.include?('Defaults.reset(.centerOutOfViewSelections)') && File.read("#{root}/DockDoor/consts.swift").include?('Key<Bool>("centerOutOfViewSelections", default: true)')
-abort 'Grid and Space navigation must share live-offset reveal rather than separate centering math' unless block(scroll_source,'        private func scrollToSelection(').include?('container.reveal(range, inset: inset, animated: true)') && block(bar,'    func updateNSView(_ view: ViewportView').include?('view.scroller.reveal(revealRange, inset: SpacesBarLayout.innerPadding, animated: false)') && block(bar,'        override func layout()').include?('scroller.scroll(to: initialCenter - bounds.width / 2, animated: false)')
+abort 'Grid and Space navigation must share live-offset reveal rather than separate centering math' unless block(scroll_source,'        private func scrollToSelection(').include?('container.reveal(range, inset: inset, animated: animated)') && block(scroll_source,'        private func revealSelectionIfNeeded(').include?('scrollToSelection(previewCoordinator.currIndex, animated: false)') && block(bar,'    func updateNSView(_ view: ViewportView').include?('view.scroller.reveal(revealRange, inset: SpacesBarLayout.innerPadding, animated: false)') && block(bar,'        override func layout()').include?('scroller.scroll(to: initialCenter - bounds.width / 2, animated: false)')
 
 selection_reveal=block(scroll_source,'        private func scrollToSelection(')
 abort 'Minimal grid reveal must use shared scaled layout padding without changing centered behavior' unless selection_reveal.include?('Defaults[.centerOutOfViewSelections] ? 0 : (layout?.inset ?? 0)')

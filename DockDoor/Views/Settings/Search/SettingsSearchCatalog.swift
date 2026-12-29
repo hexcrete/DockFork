@@ -385,9 +385,9 @@ enum SettingsSearchCatalog {
         ),
         SettingsSearchItem(
             id: "windowSwitcher.startOnSecond",
-            title: String(localized: "Start on second window"),
-            description: String(localized: "Highlight the second window instead of the first when opening."),
-            keywords: ["second", "start", "classic", "ordering"],
+            title: String(localized: "Initial window selection"),
+            description: String(localized: "Which window is selected when the Switcher opens. \"Second/Last\" starts on the second window, or on the last one when you hold the backward key with a shortcut."),
+            keywords: ["second", "start", "classic", "ordering", "first", "last", "backward", "reverse", "shift"],
             tab: "WindowSwitcher",
             section: String(localized: "Behavior"),
             icon: "2.circle"
@@ -1545,8 +1545,8 @@ enum SettingsSearchCatalog {
         SettingsSearchItem(
             id: "gestures.searchTriggerKey",
             title: String(localized: "Search Trigger Key"),
-            description: String(localized: "The key that activates search while the window switcher is open."),
-            keywords: ["search", "trigger", "key", "activate"],
+            description: String(localized: "Press this key to search the Window Switcher. With Cmd+Tab enhancements enabled, hold Command and press it to search across apps."),
+            keywords: ["search", "trigger", "key", "activate", "Cmd+Tab", "Command"],
             tab: "Keybinds",
             section: String(localized: "Window Switcher Shortcuts"),
             icon: "magnifyingglass"
@@ -1894,16 +1894,16 @@ enum SettingsSearchCatalog {
     private static let supportItems: [SettingsSearchItem] = [
         SettingsSearchItem(
             id: "support.accessibility",
-            title: String(localized: "Accessibility"),
+            title: SystemPreferencesHelper.accessibilityName,
             description: String(localized: "Required for dock hover detection and window switcher hotkeys"),
-            keywords: ["permission", "accessibility", "grant", "axui"],
+            keywords: ["permission", "accessibility", "grant", "axui", "device control", "data access", "protection", "override"],
             tab: "Support",
             section: String(localized: "Permissions"),
             icon: "accessibility"
         ),
         SettingsSearchItem(
             id: "support.screenRecording",
-            title: String(localized: "Screen Recording"),
+            title: SystemPreferencesHelper.screenRecordingName,
             description: String(localized: "Required for capturing window previews. Without this, only compact list view is available."),
             keywords: ["permission", "screen", "recording", "capture", "grant"],
             tab: "Support",
@@ -2269,6 +2269,15 @@ enum SettingsSearchCatalog {
             tab: "Appearance",
             section: String(localized: "General Appearance"),
             icon: "arrow.up.and.down"
+        ),
+        SettingsSearchItem(
+            id: "appearance.controlsOnMinimized",
+            title: String(localized: "Show window controls on minimized/hidden windows"),
+            description: String(localized: "Show traffic light buttons on minimized and hidden windows without changing their state indicators."),
+            keywords: ["minimized", "hidden", "traffic lights", "buttons", "controls", "close"],
+            tab: "Appearance",
+            section: String(localized: "General Appearance"),
+            icon: "circle.grid.2x1"
         ),
         SettingsSearchItem(
             id: "appearance.dimMinimizedHiddenPreviews",

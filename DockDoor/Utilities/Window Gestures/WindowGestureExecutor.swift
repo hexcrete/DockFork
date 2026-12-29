@@ -209,9 +209,25 @@ final class WindowGestureExecutor {
 
     private func closeTab(in zone: WindowGestureZone) async -> Bool {
         guard !Task.isCancelled, case let .tab(window, tab, _, _) = zone else { return false }
-        if let closeButton = Self.closeButton(in: tab) {
+        if let action = Self.closeAction(of: tab) {
             guard !Task.isCancelled else { return false }
-            do { try closeButton.performAction(kAXPressAction); return true }
+            return AXUIElementPerformAction(tab, action as CFString) == .success
+        }
+        if Self.closeButton(in: tab) != nil {
+            let selected = Self.isSelected(tab)
+            let previous = selected ? nil : Self.selectedSibling(of: tab)
+            if !selected {
+                guard !Task.isCancelled, (try? tab.performAction(kAXPressAction)) != nil else { return false }
+                for _ in 0 ..< 15 {
+                    if Self.isSelected(tab) { break }
+                    do { try await Task.sleep(nanoseconds: 30_000_000) } catch { return false }
+                }
+            }
+            guard !Task.isCancelled else { return false }
+            defer { if !Task.isCancelled { try? previous?.performAction(kAXPressAction) } }
+            // Selecting a native tab replaces its close button.
+            guard Self.isSelected(tab), let button = Self.closeButton(in: tab) else { return false }
+            do { try button.performAction(kAXPressAction); return true }
             catch { return false }
         }
         guard await select(tab, in: window), !Task.isCancelled else { return false }
@@ -240,9 +256,21 @@ final class WindowGestureExecutor {
         return ((try? tab.attribute(kAXSelectedAttribute, Bool.self)) ?? nil) == true
     }
 
+    private static func closeAction(of tab: AXUIElement) -> String? {
+        var names: CFArray?
+        guard AXUIElementCopyActionNames(tab, &names) == .success else { return nil }
+        return (names as? [String])?.first { $0.contains("_closeButtonClicked:") }
+    }
+
+    private static func selectedSibling(of tab: AXUIElement) -> AXUIElement? {
+        guard let parent = (try? tab.parent()) ?? nil, let siblings = try? parent.children() else { return nil }
+        return siblings.first { !CFEqual($0, tab) && (try? $0.role()) == kAXRadioButtonRole as String && isSelected($0) }
+    }
+
     private static func closeButton(in tab: AXUIElement) -> AXUIElement? {
         var queue: [(AXUIElement, Int)] = [(tab, 0)]
-        var fallback: AXUIElement?
+        var buttons: [AXUIElement] = []
+        var described: AXUIElement?
         while !queue.isEmpty {
             let (element, depth) = queue.removeFirst()
             guard depth < 3, let children = try? element.children() else { continue }
@@ -254,13 +282,14 @@ final class WindowGestureExecutor {
                 if (try? child.subrole()) == kAXCloseButtonSubrole as String {
                     return child
                 }
+                buttons.append(child)
                 let description = (try? child.attribute(kAXDescriptionAttribute, String.self)) ?? nil
-                if fallback == nil, description?.localizedCaseInsensitiveContains("close") == true {
-                    fallback = child
+                if described == nil, description?.localizedCaseInsensitiveContains("close") == true {
+                    described = child
                 }
             }
         }
-        return fallback
+        return described ?? (buttons.count == 1 ? buttons[0] : nil)
     }
 
     // MARK: - Apps

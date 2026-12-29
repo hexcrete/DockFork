@@ -16,6 +16,7 @@ struct GeneralAppearanceSection: View {
 
     @Default(.windowStateIndicatorFontSize) private var windowStateIndicatorFontSize
     @Default(.trafficLightTransitionDuration) private var trafficLightTransitionDuration
+    @Default(.showControlsOnMinimizedHidden) var showControlsOnMinimizedHidden
     @Default(.dimMinimizedHiddenPreviews) var dimMinimizedHiddenPreviews
     @Default(.centerOutOfViewSelections) private var centerOutOfViewSelections
 
@@ -78,6 +79,11 @@ struct GeneralAppearanceSection: View {
             Toggle("Dim minimized and hidden previews", isOn: $dimMinimizedHiddenPreviews)
                 .settingsSearchTarget("appearance.dimMinimizedHiddenPreviews")
                 .settingsAnnotation("Dims minimized and hidden window preview images without changing window state indicator visibility.")
+
+            Toggle("Show window controls on minimized/hidden windows", isOn: $showControlsOnMinimizedHidden)
+                .settingsSearchTarget("appearance.controlsOnMinimized")
+                .settingsAnnotation("Show traffic light buttons on minimized and hidden windows without changing their state indicators.")
+
             Toggle(isOn: $showWindowlessAppQuitButton) {
                 Text("Show quit button for apps with no open windows")
             }

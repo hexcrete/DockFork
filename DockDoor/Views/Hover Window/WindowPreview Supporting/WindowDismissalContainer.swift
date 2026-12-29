@@ -159,6 +159,8 @@ class MouseTrackingNSView: NSView {
             switch hovered.status {
             case let .success(app):
                 return app.processIdentifier == applicationProcessIdentifier
+            case .unresolvedInstance:
+                return false
             case .notFound:
                 return isNearOriginalMouseLocation()
             case let .notRunning(bundleIdentifier):

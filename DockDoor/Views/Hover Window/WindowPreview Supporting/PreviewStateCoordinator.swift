@@ -98,6 +98,10 @@ class PreviewStateCoordinator: ObservableObject {
     }
 
     let selection = SwitcherSelectionState()
+
+    var onSelectedIndexChanged: ((Int) -> Void)?
+    var panelHeightBudget: CGFloat?
+
     var currIndex: Int {
         get { selection.currIndex }
         set {
@@ -105,6 +109,7 @@ class PreviewStateCoordinator: ObservableObject {
             selection.currIndex = newValue
             if changed {
                 tapStateDidChange?()
+                onSelectedIndexChanged?(newValue)
             }
         }
     }
@@ -691,6 +696,9 @@ class PreviewStateCoordinator: ObservableObject {
             hasMovedSinceOpen = false
             initialHoverLocation = nil
         }
+        if oldSwitcherState, !windowSwitcherActive {
+            panelHeightBudget = nil
+        }
 
         // If window switcher state changed and we have windows, recalculate dimensions
         if oldSwitcherState != windowSwitcherActive, !windows.isEmpty {
@@ -703,6 +711,11 @@ class PreviewStateCoordinator: ObservableObject {
         if windowSwitcherActive || fullWindowPreviewActive {
             scheduleActiveFocusedWindowRefresh()
         }
+    }
+
+    func firstSearchIndex(forPID pid: pid_t) -> Int? {
+        let candidates = filteredWindowIndices()
+        return candidates.first { windows[$0].app.processIdentifier == pid }
     }
 
     @MainActor
@@ -1270,7 +1283,8 @@ class PreviewStateCoordinator: ObservableObject {
             previewMaxRows: Defaults[.previewMaxRows],
             switcherMaxRows: Defaults[.switcherMaxRows],
             totalItems: windows.count,
-            accessoryHeight: selectionAccessoryHeight + spaceFilterAccessoryHeight + switcherTopAccessoryHeight
+            accessoryHeight: selectionAccessoryHeight + spaceFilterAccessoryHeight + switcherTopAccessoryHeight,
+            maxHeight: panelHeightBudget
         )
 
         var newDimensionsMap = WindowPreviewHoverContainer.precomputeWindowDimensions(
@@ -1385,7 +1399,7 @@ class PreviewStateCoordinator: ObservableObject {
             paddingMultiplier: Defaults[.globalPaddingMultiplier]
         )
         let spacing = metrics.itemSpacing
-        let availableHeight = bestGuessMonitor.visibleFrame.height - metrics.totalPanelInset * 2 - selectionAccessoryHeight - spaceFilterAccessoryHeight - switcherTopAccessoryHeight
+        let availableHeight = min(bestGuessMonitor.visibleFrame.height, panelHeightBudget ?? .greatestFiniteMagnitude) - metrics.totalPanelInset * 2 - selectionAccessoryHeight - spaceFilterAccessoryHeight - switcherTopAccessoryHeight
         let rowsThatFit = max(1, Int((availableHeight + spacing) / (itemHeight + spacing)))
         return min(initialRows, rowsThatFit)
     }
@@ -1778,7 +1792,8 @@ class PreviewStateCoordinator: ObservableObject {
         dockPosition: DockPosition,
         bestGuessMonitor: NSScreen,
         startOnSecondWindow: Bool = Defaults[.useClassicWindowOrdering],
-        startUnfocused: Bool = false
+        startUnfocused: Bool = false,
+        startsOnLastWindow: Bool = false
     ) {
         pendingSpaceNavigation = nil
         setWindows(newWindows, dockPosition: dockPosition, bestGuessMonitor: bestGuessMonitor)
@@ -1787,7 +1802,9 @@ class PreviewStateCoordinator: ObservableObject {
         if startUnfocused {
             setIndex(to: -1, shouldScroll: false, source: .programmatic)
         } else if !windows.isEmpty {
-            if startOnSecondWindow, windows.count >= 2 {
+            if startsOnLastWindow {
+                setIndex(to: windows.count - 1, source: .keyboard)
+            } else if startOnSecondWindow, windows.count >= 2 {
                 setIndex(to: 1, shouldScroll: false, source: .keyboard)
             } else {
                 setIndex(to: 0, shouldScroll: false, source: .keyboard)

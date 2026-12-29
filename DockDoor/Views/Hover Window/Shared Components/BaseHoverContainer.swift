@@ -19,6 +19,7 @@ struct BaseHoverContainer<Content: View>: View {
     let content: Content
     let bestGuessMonitor: NSScreen
     let mockPreviewActive: Bool
+    let maxHeight: CGFloat?
     let highlightColor: Color?
     let preventDockStyling: Bool
     let isWidget: Bool
@@ -27,6 +28,7 @@ struct BaseHoverContainer<Content: View>: View {
 
     init(bestGuessMonitor: NSScreen,
          mockPreviewActive: Bool = false,
+         maxHeight: CGFloat? = nil,
          @ViewBuilder content: () -> Content,
          highlightColor: Color? = nil,
          preventDockStyling: Bool = false,
@@ -36,6 +38,7 @@ struct BaseHoverContainer<Content: View>: View {
     {
         self.bestGuessMonitor = bestGuessMonitor
         self.mockPreviewActive = mockPreviewActive
+        self.maxHeight = maxHeight
         self.content = content()
         self.highlightColor = highlightColor
         self.preventDockStyling = preventDockStyling
@@ -60,7 +63,7 @@ struct BaseHoverContainer<Content: View>: View {
                 ))
             }
             .padding(.all, mockPreviewActive ? 0 : HoverContainerPadding.container)
-            .frame(maxWidth: bestGuessMonitor.visibleFrame.width, maxHeight: bestGuessMonitor.visibleFrame.height, alignment: .topLeading)
+            .frame(maxWidth: bestGuessMonitor.visibleFrame.width, maxHeight: min(bestGuessMonitor.visibleFrame.height, maxHeight ?? .greatestFiniteMagnitude), alignment: .topLeading)
     }
 }
 

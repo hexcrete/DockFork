@@ -806,6 +806,23 @@ extension WindowUtil {
             return result
         }
 
+        // On 27.3 the bridge can accept a window request without moving it. Never broaden its scope.
+        if action == .bringToCurrentSpace, WindowSpaces.requiresSpaceMoveConfirmation {
+            let displays = WindowSpaces.managedDisplays()
+            guard let id = WindowSpaces.currentManagedSpaceID(in: displays),
+                  let destination = WindowSpaces.destination(forSpaceID: id, in: displays)
+            else {
+                result.failed += targets.map(PreviewWindowIdentity.init)
+                feedback?.finish(result)
+                return result
+            }
+            let moved = await movePreviewWindows(targets, to: destination, request: request, followsDestination: false,
+                                                 dismissPreviews: nil, mayFollow: { false }, isRequestActive: { !Task.isCancelled }, feedback: feedback)
+            result.succeeded = moved.succeeded
+            result.failed += moved.failed
+            return result
+        }
+
         let isGeometryAction = action.tilingDirection != nil || action == .maximize || action == .center || action == .bringToCurrentSpace
         let foregroundGeometry = isGeometryAction && Defaults[.moveResizeBringToForeground]
         let requestOnly = feedback != nil && [WindowAction.close, .closeAllWindows, .quit, .forceQuit, .openNewWindow, .bringToCurrentSpace].contains(action)
@@ -1729,6 +1746,7 @@ extension WindowUtil {
             return false
         }
 
+        if WindowSpaces.requiresSpaceMoveConfirmation { return windowInfo.id.cgsSpaces().contains(targetSpaceID) }
         let moved = WindowSpaces.move(windowID: windowInfo.id, toManagedSpace: targetSpaceID)
         if moved {
             updateCachedWindowState(windowInfo, spaceID: .some(Int(targetSpaceID)))
@@ -2145,11 +2163,24 @@ extension WindowUtil {
         }
 
         var movedAnyWindow = false
-        for window in appWindows {
-            let moved = WindowSpaces.move(windowID: window.id, toManagedSpace: targetSpaceID)
-            if moved {
-                updateCachedWindowState(window, spaceID: .some(Int(targetSpaceID)))
-                movedAnyWindow = true
+        if WindowSpaces.requiresSpaceMoveConfirmation {
+            guard let mostRecentWindow else { return false }
+            let pid = app.processIdentifier
+            let request = WindowActionOwnership.shared.begin([PreviewWindowIdentity(mostRecentWindow)], apps: [pid], replacingSingles: false)
+            defer { request.finish() }
+            guard request.containsApp(pid) else { return false }
+            movedAnyWindow = WindowSpaces.moveWindows(ofProcess: pid, toManagedSpace: targetSpaceID)
+            // The system can leave pinned and fullscreen windows behind.
+            for window in appWindows {
+                scheduleCachedWindowMetadataReconciliation(pid: pid, windowID: window.id)
+            }
+        } else {
+            for window in appWindows {
+                let moved = WindowSpaces.move(windowID: window.id, toManagedSpace: targetSpaceID)
+                if moved {
+                    updateCachedWindowState(window, spaceID: .some(Int(targetSpaceID)))
+                    movedAnyWindow = true
+                }
             }
         }
 
@@ -2553,10 +2584,6 @@ extension WindowUtil {
         let matchPercentage = Double(matchingWords.count) / Double(windowTitleWords.count)
 
         return matchPercentage >= 0.90 || axTitleString.lowercased().contains(windowTitle.lowercased())
-    }
-
-    static func findRunningApplicationByName(named applicationName: String) -> NSRunningApplication? {
-        NSWorkspace.shared.runningApplications.first { $0.localizedName == applicationName }
     }
 }
 
@@ -2965,13 +2992,14 @@ extension WindowUtil {
 
         let appAX = AXUIElementCreateApplication(pid)
         let cgCandidates = getCGWindowCandidates(for: pid)
-        let geometryAliasWindowIDs = unspacedGeometryAliasWindowIDs(in: cgCandidates)
+        let aliases = WindowGeometryAliases(cgCandidates)
+        let geometryAliasWindowIDs = aliases.ids
         let axWindows = AXUIElement.allWindows(
             pid,
             appElement: appAX,
             app: app,
             cgCandidates: cgCandidates,
-            excludingWindowIDs: geometryAliasWindowIDs
+            excludingWindowIDs: Defaults[.collapseNativeTabsIntoSingleWindow] ? geometryAliasWindowIDs : []
         )
         guard !axWindows.isEmpty else { return 0 }
 
@@ -2980,16 +3008,28 @@ extension WindowUtil {
         let allCachedIDs = Set(cachedWindows.map(\.id))
         let freshCachedIDs = freshCachedWindowIDs(for: pid, from: cachedWindows)
 
+        var axWindowsByID: [CGWindowID: AXUIElement]?
+        let backgroundTabIDs = aliases.backgroundTabs { id in
+            if axWindowsByID == nil {
+                axWindowsByID = Dictionary(axWindows.compactMap { window in
+                    (try? window.cgWindowId()).map { ($0, window) }
+                }, uniquingKeysWith: { first, _ in first })
+            }
+            return axWindowsByID?[id]
+        }
+
+        let excludedIDs = excludeWindowIDs.union(geometryAliasWindowIDs.subtracting(backgroundTabIDs))
         // Process AX windows with limited concurrency
         await LimitedConcurrency.forEachNonThrowing(axWindows, maxConcurrent: 4, timeout: 10) { axWin in
             try await captureAndCacheAXWindowInfo(
                 axWindow: axWin,
                 appAxElement: appAX,
                 app: app,
-                excludeWindowIDs: excludeWindowIDs.union(geometryAliasWindowIDs),
+                excludeWindowIDs: excludedIDs,
                 skipWindowIDs: freshCachedIDs,
                 existingCachedIDs: allCachedIDs,
                 cgCandidates: cgCandidates,
+                backgroundNativeTabIDs: backgroundTabIDs,
                 restorePersistedOrder: restorePersistedOrder
             )
         }
@@ -3004,7 +3044,7 @@ extension WindowUtil {
 
         let cachedIDs = Set(desktopSpaceWindowCacheManager.readCache(pid: pid).map(\.id))
         let cgCandidates = getCGWindowCandidates(for: pid)
-        let ignoredIDs = unspacedGeometryAliasWindowIDs(in: cgCandidates)
+        let ignoredIDs = WindowGeometryAliases(cgCandidates).ids
         return !unreachedCGWindowIDs(in: cgCandidates, excluding: cachedIDs.union(ignoredIDs), app: app).isEmpty
     }
 
@@ -3312,6 +3352,7 @@ extension WindowUtil {
         skipWindowIDs: Set<CGWindowID> = [],
         existingCachedIDs: Set<CGWindowID> = [],
         cgCandidates: [[String: AnyObject]]? = nil,
+        backgroundNativeTabIDs: Set<CGWindowID> = [],
         restorePersistedOrder: Bool = true
     ) async throws {
         guard var info = buildAXWindowInfo(
@@ -3322,6 +3363,7 @@ extension WindowUtil {
             skipWindowIDs: skipWindowIDs,
             existingCachedIDs: existingCachedIDs,
             cgCandidates: cgCandidates,
+            backgroundNativeTabIDs: backgroundNativeTabIDs,
             restorePersistedOrder: restorePersistedOrder
         ) else { return }
 
@@ -3361,17 +3403,23 @@ extension WindowUtil {
             if delay > 0 {
                 try? await Task.sleep(nanoseconds: delay)
             }
-            if desktopSpaceWindowCacheManager.readCache(pid: pid).contains(where: { $0.id == cgID }) { return }
+            let cached = desktopSpaceWindowCacheManager.readCache(pid: pid)
+            if cached.contains(where: { $0.id == cgID }) { return }
             let cgCandidates = getCGWindowCandidates(for: pid)
-            let geometryAliasWindowIDs = unspacedGeometryAliasWindowIDs(in: cgCandidates)
-            guard !geometryAliasWindowIDs.contains(cgID) else { return }
+            let aliases = WindowGeometryAliases(cgCandidates)
+            let geometryAliasWindowIDs = aliases.ids
+            let backgroundTabIDs: Set<CGWindowID> = geometryAliasWindowIDs.contains(cgID) ? aliases.backgroundTabs { id in
+                cached.first { $0.id == id }?.axElement
+            } : []
+            guard !geometryAliasWindowIDs.contains(cgID) || backgroundTabIDs.contains(cgID) else { return }
             guard isValidCGWindowCandidate(cgID, in: cgCandidates) else { continue }
             try? await captureAndCacheAXWindowInfo(
                 axWindow: axWindow,
                 appAxElement: appAxElement,
                 app: app,
-                excludeWindowIDs: geometryAliasWindowIDs,
+                excludeWindowIDs: geometryAliasWindowIDs.subtracting(backgroundTabIDs),
                 cgCandidates: cgCandidates,
+                backgroundNativeTabIDs: backgroundTabIDs,
                 restorePersistedOrder: false
             )
         }
@@ -3385,6 +3433,7 @@ extension WindowUtil {
         skipWindowIDs: Set<CGWindowID> = [],
         existingCachedIDs: Set<CGWindowID> = [],
         cgCandidates: [[String: AnyObject]]? = nil,
+        backgroundNativeTabIDs: Set<CGWindowID> = [],
         restorePersistedOrder: Bool = true
     ) -> WindowInfo? {
         let pid = app.processIdentifier
@@ -3454,7 +3503,8 @@ extension WindowUtil {
             cgEntry: cgEntry,
             app: app,
             activeSpaceIDs: activeSpaceIDs,
-            scBacked: false
+            scBacked: false,
+            backgroundNativeTabIDs: backgroundNativeTabIDs
         ) else {
             return nil
         }
@@ -3636,9 +3686,13 @@ extension WindowUtil {
 
             var purifiedSet = existingWindowsSet
             let cgCandidates = getCGWindowCandidates(for: pid)
-            let geometryAliasWindowIDs = unspacedGeometryAliasWindowIDs(in: cgCandidates)
+            let aliases = WindowGeometryAliases(cgCandidates)
             let activeSpaceIDs = currentActiveSpaceIDs()
             lazy var managedSpaceIDs = WindowSpaces.allManagedSpaceIDs()
+            let backgroundTabIDs = aliases.backgroundTabs { id in
+                existingWindowsSet.first { $0.id == id }?.axElement
+            }
+            let geometryAliasWindowIDs = aliases.ids.subtracting(backgroundTabIDs)
             for window in existingWindowsSet {
                 var shouldRemove = geometryAliasWindowIDs.contains(window.id) ||
                     !isValidElement(window.axElement) ||
@@ -3661,7 +3715,8 @@ extension WindowUtil {
                                 cgEntry: cgEntry,
                                 app: window.app,
                                 activeSpaceIDs: activeSpaceIDs,
-                                scBacked: window.scWindow != nil
+                                scBacked: window.scWindow != nil,
+                                backgroundNativeTabIDs: backgroundTabIDs
                             )
                         }
                     } else if !window.isMinimized, !window.isHidden {

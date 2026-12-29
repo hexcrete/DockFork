@@ -515,11 +515,13 @@ struct SpaceMoveIndicatorControl<Label: View>: View {
 func resolvedTrafficLightButtons(
     for windowInfo: WindowInfo,
     configuredButtons: Set<WindowAction>,
-    showWindowlessQuitButton: Bool
+    showWindowlessQuitButton: Bool,
+    showControlsOnMinimizedHidden: Bool = true
 ) -> Set<WindowAction> {
     if windowInfo.isWindowlessApp {
         return showWindowlessQuitButton ? configuredButtons.intersection([.quit]) : []
     }
+    if !showControlsOnMinimizedHidden, windowInfo.isMinimized || windowInfo.isEffectivelyHiddenForUI { return [] }
     let configuredButtons = configuredButtons.filter { $0.isSupported(for: windowInfo) }
     if windowInfo.isWineWindow {
         return configuredButtons
@@ -980,6 +982,7 @@ struct PreviewAppearanceSettings: Equatable {
     let useEmbeddedElements: Bool
     let disableDockStyleTrafficLights: Bool
     let disableDockStyleTitles: Bool
+    let showControlsOnMinimizedHidden: Bool
     let dimMinimizedHiddenPreviews: Bool
     let selectionOpacity: Double
     let unselectedContentOpacity: Double
@@ -1120,6 +1123,7 @@ struct PreviewAppearanceSettings: Equatable {
             .disableDockStyleWindowStateIndicator, .switcherDisableDockStyleWindowStateIndicator, .cmdTabDisableDockStyleWindowStateIndicator,
             .swapDockPreviewTrafficLightsAndWindowStateIndicator, .swapSwitcherTrafficLightsAndWindowStateIndicator, .swapCmdTabTrafficLightsAndWindowStateIndicator,
             .limitDockPreviewIndicatorSwapToCompactMode, .limitSwitcherIndicatorSwapToCompactMode, .limitCmdTabIndicatorSwapToCompactMode,
+            .showControlsOnMinimizedHidden,
             .dimMinimizedHiddenPreviews, .selectionOpacity, .unselectedContentOpacity, .hoverHighlightColor,
             .allowDynamicImageSizing, .hidePreviewCardBackground,
             .tapEquivalentInterval, .switcherTapEquivalentInterval, .cmdTabTapEquivalentInterval,
@@ -1169,6 +1173,7 @@ struct PreviewAppearanceSettings: Equatable {
             useEmbeddedElements: pick(.useEmbeddedDockPreviewElements, switcher: .switcherUseEmbeddedDockPreviewElements, cmdTab: .cmdTabUseEmbeddedDockPreviewElements),
             disableDockStyleTrafficLights: pick(.disableDockStyleTrafficLights, switcher: .switcherDisableDockStyleTrafficLights, cmdTab: .cmdTabDisableDockStyleTrafficLights),
             disableDockStyleTitles: windowSwitcherActive ? true : pick(.disableDockStyleTitles, cmdTab: .cmdTabDisableDockStyleTitles),
+            showControlsOnMinimizedHidden: Defaults[.showControlsOnMinimizedHidden],
             dimMinimizedHiddenPreviews: Defaults[.dimMinimizedHiddenPreviews],
             selectionOpacity: Defaults[.selectionOpacity],
             unselectedContentOpacity: Defaults[.unselectedContentOpacity],
@@ -1507,7 +1512,8 @@ struct WindowPreview: View, Equatable {
         resolvedTrafficLightButtons(
             for: windowInfo,
             configuredButtons: appearance.enabledTrafficLightButtons,
-            showWindowlessQuitButton: appearance.showWindowlessAppQuitButton
+            showWindowlessQuitButton: appearance.showWindowlessAppQuitButton,
+            showControlsOnMinimizedHidden: appearance.showControlsOnMinimizedHidden
         )
     }
 

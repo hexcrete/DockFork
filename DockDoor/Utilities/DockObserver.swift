@@ -17,18 +17,44 @@ struct ApplicationInfo: Sendable {
 struct ApplicationReturnType {
     enum Status: Equatable {
         case success(NSRunningApplication)
+        case unresolvedInstance(bundleIdentifier: String, fallback: NSRunningApplication)
         case notRunning(bundleIdentifier: String)
         case notFound
+
+        var indicatorApplication: NSRunningApplication? {
+            switch self {
+            case let .success(app), let .unresolvedInstance(_, app): app
+            case .notRunning, .notFound: nil
+            }
+        }
+
+        var resolvedApplication: NSRunningApplication? {
+            guard case let .success(app) = self else { return nil }
+            return app
+        }
     }
 
     let status: Status
     let dockItemElement: AXUIElement?
+    let isRunning: Bool?
+
+    init(status: Status, dockItemElement: AXUIElement?, isRunning: Bool? = nil) {
+        self.status = status
+        self.dockItemElement = dockItemElement
+        self.isRunning = isRunning
+    }
 }
 
 struct FolderDockItemInfo {
     let url: URL
     let title: String
     let dockItemElement: AXUIElement
+}
+
+struct ApplicationDockItem {
+    let element: AXUIElement
+    let url: URL
+    let bundleIdentifier: String
 }
 
 func handleSelectedDockItemChangedNotification(observer _: AXObserver, element _: AXUIElement, notificationName _: CFString, context: UnsafeMutableRawPointer?) {
@@ -124,6 +150,7 @@ final class DockObserver {
 
     weak static var activeInstance: DockObserver?
     let previewCoordinator: SharedPreviewWindowCoordinator
+    private let instanceOrdering = DockAppInstanceOrdering()
 
     var axObserver: AXObserver?
     private var previousStatus: ApplicationReturnType.Status?
@@ -148,6 +175,9 @@ final class DockObserver {
     var cmdTabSelectionGeneration: UInt = 0
     private var dockPreviewDiscoveryTask: Task<Void, Never>?
     private var dockPreviewDiscoveryGeneration: UInt = 0
+    var cmdTabSelection = CmdTabSelectionTracker()
+    var cmdTabSwitcherElement: AXUIElement?
+    var cmdTabRows: [CmdTabRow]?
 
     private var eventTap: CFMachPort?
     private var eventTapRunLoopSource: CFRunLoopSource?
@@ -267,6 +297,11 @@ final class DockObserver {
         }
     }
 
+    private func resetAfterDockRebuild() {
+        instanceOrdering.reset()
+        reset()
+    }
+
     func reset() {
         dockPreviewDiscoveryGeneration &+= 1
         dockPreviewDiscoveryTask?.cancel()
@@ -297,7 +332,7 @@ final class DockObserver {
         let currentDockApp = DockUtils.runningDock
 
         if currentDockApp?.processIdentifier != currentDockPID {
-            reset()
+            resetAfterDockRebuild()
             return
         }
 
@@ -307,11 +342,11 @@ final class DockObserver {
             var role: CFTypeRef?
             let result = AXUIElementCopyAttributeValue(subscribedElement, kAXRoleAttribute as CFString, &role)
             if result == .invalidUIElement || result == .cannotComplete {
-                reset()
+                resetAfterDockRebuild()
             }
         } else if axObserver != nil {
             // We have an observer but no subscribed element reference - reset to fix state
-            reset()
+            resetAfterDockRebuild()
         }
 
         if let subscribedElement = subscribedDockList,
@@ -319,7 +354,7 @@ final class DockObserver {
            let currentList = children.first(where: { (try? $0.role()) == kAXListRole }),
            !CFEqual(currentList, subscribedElement)
         {
-            reset()
+            resetAfterDockRebuild()
             return
         }
 
@@ -405,9 +440,12 @@ final class DockObserver {
             awaitingAccessibilityGrant = true
             guard !accessibilityPromptShown else { return }
             accessibilityPromptShown = true
+            let permissionName = SystemPreferencesHelper.accessibilityName
             MessageUtil.showAlert(
-                title: "Accessibility Permissions Required",
-                message: "You need to enable accessibility permissions for DockDoor to function, click OK to open System Preferences. A restart is required after granting permissions.",
+                title: String(localized: "\(permissionName) Permission Required", comment: "Alert title, with the permission's name"),
+                message: SystemPreferencesHelper.requiresManualGrant
+                    ? SystemPreferencesHelper.permissionText(String(localized: "DockDoor needs the \(permissionName) permission to function. Click OK to open System Settings, where a guide walks you through adding DockDoor. A restart is required after granting permissions.", comment: "Alert message on macOS 27.3 and later, with the permission's name"))
+                    : SystemPreferencesHelper.permissionText(String(localized: "You need to enable the \(permissionName) permission for DockDoor to function, click OK to open System Settings. A restart is required after granting permissions.", comment: "Alert message, with the permission's name")),
                 actions: [.ok, .cancel],
                 completion: { _ in
                     SystemPreferencesHelper.openAccessibilityPreferences()
@@ -514,7 +552,7 @@ final class DockObserver {
             return
         }
 
-        guard case let .success(currentApp) = appUnderMouseElement.status else {
+        guard let currentApp = appUnderMouseElement.status.resolvedApplication else {
             resetWindowCycleHover()
             return
         }
@@ -625,7 +663,7 @@ final class DockObserver {
                     dockPreviewDiscoveryTask = nil
 
                     let currentAppStatus = getDockItemAppStatusUnderMouse()
-                    guard case let .success(stillHoveredApp) = currentAppStatus.status,
+                    guard let stillHoveredApp = currentAppStatus.status.resolvedApplication,
                           stillHoveredApp.processIdentifier == currentAppPID
                     else { return }
 
@@ -792,78 +830,106 @@ final class DockObserver {
         return dockChildren
     }
 
-    private func applicationDockItems() -> [(element: AXUIElement, url: URL, bundleIdentifier: String)] {
-        (getAllDockItemChildren() ?? []).compactMap { item in
+    static func applicationDockItems(from elements: [AXUIElement], reusing knownItem: ApplicationDockItem? = nil) -> [ApplicationDockItem] {
+        elements.compactMap { item in
+            if let knownItem, CFEqual(knownItem.element, item) { return knownItem }
             guard (try? item.subrole()) == "AXApplicationDockItem",
                   let url = try? item.attribute(kAXURLAttribute, NSURL.self)?.absoluteURL,
                   let bundleIdentifier = Bundle(url: url)?.bundleIdentifier
             else { return nil }
-            return (item, url, bundleIdentifier)
+            return ApplicationDockItem(element: item, url: url, bundleIdentifier: bundleIdentifier)
         }
+    }
+
+    func resolveInstances(of items: [ApplicationDockItem], runningApps: [NSRunningApplication]? = nil) -> [ApplicationReturnType] {
+        guard let first = items.first else { return [] }
+        let apps = runningApps ?? LauncherShortcutResolver.runningApplications(forBundleAt: first.url, bundleIdentifier: first.bundleIdentifier)
+        let states = items.map { try? $0.element.appIsRunning() }
+        let pids: [pid_t?] = if items.count > 1 || apps.count > 1 {
+            instanceOrdering.processIdentifiers(
+                for: apps.map(DockAppInstanceOrdering.Process.init),
+                items: zip(items, states).map { .init(element: $0.element, isRunning: $1) },
+                bundleIdentifier: first.bundleIdentifier
+            )
+        } else {
+            [states[0] == false ? nil : apps.first?.processIdentifier]
+        }
+        let fallbacks = DockAppInstanceOrdering.fallbackProcessIdentifiers(
+            runningPIDs: apps.map(\.processIdentifier),
+            runningStates: states,
+            resolvedPIDs: pids
+        )
+        return items.indices.map { index in
+            let status: ApplicationReturnType.Status = if apps.isEmpty || states[index] == false {
+                .notRunning(bundleIdentifier: first.bundleIdentifier)
+            } else if let pid = pids[index], let app = apps.first(where: { $0.processIdentifier == pid }) {
+                .success(app)
+            } else if let app = apps.first(where: { $0.processIdentifier == fallbacks[index] }) ?? apps.first {
+                .unresolvedInstance(bundleIdentifier: first.bundleIdentifier, fallback: app)
+            } else {
+                .notFound
+            }
+            return ApplicationReturnType(status: status, dockItemElement: items[index].element, isRunning: states[index])
+        }
+    }
+
+    func resolvedApplicationDockItems() -> [ApplicationReturnType] {
+        let elements = (getAllDockItemChildren() ?? []).filter { (try? $0.subrole()) == "AXApplicationDockItem" }
+        let items = Self.applicationDockItems(from: elements)
+        var resolutions: [String: [ApplicationReturnType]] = [:]
+        for item in items where resolutions[item.bundleIdentifier] == nil {
+            resolutions[item.bundleIdentifier] = resolveInstances(of: items.filter { $0.bundleIdentifier == item.bundleIdentifier })
+        }
+        return elements.map { element in
+            guard let item = items.first(where: { CFEqual($0.element, element) }),
+                  let result = resolutions[item.bundleIdentifier]?.first(where: {
+                      $0.dockItemElement.map { CFEqual($0, element) } == true
+                  })
+            else { return Self.unidentifiedDockItemStatus(element) }
+            return result
+        }
+    }
+
+    private static func unidentifiedDockItemStatus(_ element: AXUIElement) -> ApplicationReturnType {
+        let app = (try? element.title()).flatMap { title in
+            DockAppInstanceOrdering.uniqueApplication(named: title, in: NSWorkspace.shared.runningApplications)
+        }
+        return ApplicationReturnType(status: app.map { .success($0) } ?? .notFound, dockItemElement: element, isRunning: try? element.appIsRunning())
     }
 
     func runningApplicationsInDockOrder() -> [NSRunningApplication] {
         var seen = Set<pid_t>()
-        return applicationDockItems().compactMap { item -> NSRunningApplication? in
-            guard (try? item.element.appIsRunning()) == true else { return nil }
-            let app = LauncherShortcutResolver.runningApplications(forBundleAt: item.url, bundleIdentifier: item.bundleIdentifier)
-                .first { !seen.contains($0.processIdentifier) }
-            if let app {
-                seen.insert(app.processIdentifier)
-            }
+        return resolvedApplicationDockItems().compactMap { result in
+            guard result.isRunning == true, let app = result.status.resolvedApplication,
+                  seen.insert(app.processIdentifier).inserted
+            else { return nil }
             return app
         }
     }
 
-    /// Finds the instance index of a hovered dock item among all dock items with the same bundle identifier.
-    /// This is used to correctly identify which instance of a multi-instance app is being hovered.
-    private func findDockItemInstanceIndex(_ hoveredItem: AXUIElement, bundleIdentifier: String) -> Int {
-        applicationDockItems()
-            .filter { $0.bundleIdentifier == bundleIdentifier }
-            .firstIndex { CFEqual($0.element, hoveredItem) } ?? 0
+    func recordAppActivation(_ activatedApp: NSRunningApplication) {
+        let now = Date()
+        guard instanceOrdering.hasPendingClick else { return }
+        let app = LauncherShortcutResolver.resolvingInPlaceReexec(activatedApp)
+        guard let bundleIdentifier = LauncherShortcutResolver.owningShortcutBundleIdentifier(of: app) ?? app.bundleIdentifier else { return }
+        instanceOrdering.recordActivation(of: .init(app), bundleIdentifier: bundleIdentifier, now: now)
     }
 
     func getDockItemAppStatusUnderMouse() -> ApplicationReturnType {
         guard let hoveredDockItem = getHoveredApplicationDockItem() else {
             return ApplicationReturnType(status: .notFound, dockItemElement: nil)
         }
-
-        do {
-            guard let appURL = try hoveredDockItem.attribute(kAXURLAttribute, NSURL.self)?.absoluteURL else {
-                throw AxError.runtimeError
-            }
-
-            let bundle = Bundle(url: appURL)
-            guard let bundleIdentifier = bundle?.bundleIdentifier else {
-                guard let dockItemTitle = try hoveredDockItem.title() else {
-                    return ApplicationReturnType(status: .notFound, dockItemElement: hoveredDockItem)
-                }
-
-                if let app = WindowUtil.findRunningApplicationByName(named: dockItemTitle) {
-                    return ApplicationReturnType(status: .success(app), dockItemElement: hoveredDockItem)
-                } else {
-                    return ApplicationReturnType(status: .notFound, dockItemElement: hoveredDockItem)
-                }
-            }
-
-            let runningApps = LauncherShortcutResolver.runningApplications(forBundleAt: appURL, bundleIdentifier: bundleIdentifier)
-
-            // For multiple instances, find the correct one based on dock position
-            if runningApps.count > 1 {
-                let instanceIndex = findDockItemInstanceIndex(hoveredDockItem, bundleIdentifier: bundleIdentifier)
-                if instanceIndex < runningApps.count {
-                    return ApplicationReturnType(status: .success(runningApps[instanceIndex]), dockItemElement: hoveredDockItem)
-                }
-            }
-
-            if let runningApp = runningApps.first {
-                return ApplicationReturnType(status: .success(runningApp), dockItemElement: hoveredDockItem)
-            } else {
-                return ApplicationReturnType(status: .notRunning(bundleIdentifier: bundleIdentifier), dockItemElement: hoveredDockItem)
-            }
-        } catch {
-            return ApplicationReturnType(status: .notFound, dockItemElement: hoveredDockItem)
+        guard let item = Self.applicationDockItems(from: [hoveredDockItem]).first else {
+            return Self.unidentifiedDockItemStatus(hoveredDockItem)
         }
+
+        let apps = LauncherShortcutResolver.runningApplications(forBundleAt: item.url, bundleIdentifier: item.bundleIdentifier)
+        let matchingItems = apps.count > 1
+            ? Self.applicationDockItems(from: getAllDockItemChildren() ?? [], reusing: item).filter { $0.bundleIdentifier == item.bundleIdentifier }
+            : [item]
+        return resolveInstances(of: matchingItems, runningApps: apps).first { result in
+            result.dockItemElement.map { CFEqual($0, hoveredDockItem) } == true
+        } ?? ApplicationReturnType(status: .notFound, dockItemElement: hoveredDockItem)
     }
 
     func dockItemAppStatus(at point: CGPoint) -> ApplicationReturnType {
@@ -1035,6 +1101,10 @@ final class DockObserver {
             return passthrough
         }
 
+        if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
+            instanceOrdering.cancelPendingClick()
+        }
+
         if type == .leftMouseDragged {
             // Restore the withheld press before the first drag, without re-entering this tap.
             cycleClicks?.takePress()?.event.tapPostEvent(proxy)
@@ -1098,7 +1168,7 @@ final class DockObserver {
             }
 
             let appUnderMouse = dockItemAppStatus(at: event.location)
-            if case let .success(app) = appUnderMouse.status {
+            if let app = appUnderMouse.status.resolvedApplication {
                 let handled = handleDockScroll(app: app, event: event)
                 if handled {
                     return nil
@@ -1115,6 +1185,13 @@ final class DockObserver {
 
         if handleDockPreviewActivation(type: type, event: event, appUnderMouse: appUnderMouse) {
             return nil
+        }
+
+        if case let .unresolvedInstance(bundleIdentifier, _) = appUnderMouse.status,
+           type == .leftMouseDown, modifierFlagsExactlyMatch(event.flags, []),
+           let item = appUnderMouse.dockItemElement
+        {
+            instanceOrdering.observeNativeClick(on: item, bundleIdentifier: bundleIdentifier)
         }
 
         if case let .success(app) = appUnderMouse.status {
@@ -1201,6 +1278,8 @@ final class DockObserver {
         switch appUnderMouse.status {
         case .success:
             break
+        case .unresolvedInstance:
+            return false
         case let .notRunning(bundleIdentifier):
             guard canShowSpecialPreview(forNotRunningBundleIdentifier: bundleIdentifier) else {
                 return false
@@ -1547,7 +1626,7 @@ final class DockObserver {
             let currentMouseLocation = DockObserver.getMousePosition()
             let appUnderMouseElement = getDockItemAppStatusUnderMouse()
 
-            guard case let .success(currentApp) = appUnderMouseElement.status,
+            guard let currentApp = appUnderMouseElement.status.resolvedApplication,
                   currentApp.processIdentifier == app.processIdentifier,
                   let dockItemElement = appUnderMouseElement.dockItemElement
             else {

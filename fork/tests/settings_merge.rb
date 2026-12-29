@@ -235,6 +235,7 @@ enum Defaults {
  static var alternateRows: [AlternateSwitcherShortcut] = []
  static var backward: UInt16 = 56
  static var switcherEnabled = true
+ static var openBackward = false
  static var primary = UserKeyBind(keyCode:48,modifierFlags:Int(CGEventFlags.maskAlternate.rawValue))
  enum Keys {
   static var spacesBarMinimumIcons: Key<Int> { Key(value: 2) }
@@ -242,6 +243,8 @@ enum Defaults {
  }
 }
 extension Defaults.Key where T == Bool {
+ static var useClassicWindowOrdering: Self { Self(value: true) }
+ static var startOnLastWindowWhenOpeningBackward: Self { Self(value: Defaults.openBackward) }
  static var ignoreMainModifierSideForDependentShortcuts: Self { Self(value: false) }
  static var enableSpacesShortcuts: Self { Self(value: false) }
  static var enableWindowSwitcher: Self { Self(value: Defaults.switcherEnabled) }
@@ -298,7 +301,7 @@ source += "var modifierDoubleTapState = ModifierDoubleTapState()\n}\n"
 upstream_keyboard, upstream_result = Open3.capture2('git', 'show', "#{base}:DockDoor/Utilities/KeybindHelper.swift")
 abort 'Cannot read upstream shortcut matching' unless upstream_result.success?
 source += "struct UpstreamMatcher {\n" + declaration(upstream_keyboard, '    private func modifierFlagsMatch(').sub('private func', 'func') + "\n}\n"
-source += "final class ModifierMatcher {\n var pressedModifierKeyCodes: Set<UInt16> = []\n var switcherSessionActive=false\n var activeSessionKeybind=Defaults[.UserKeybind]\n var isBackwardModifierPressed=false\n var shortcutReads=0\n"
+source += "final class ModifierMatcher { struct Panel { var tapSnapshot: (isVisible:Bool,other:Bool) = (false,false) }; var previewCoordinator=Panel();\n var pressedModifierKeyCodes: Set<UInt16> = []\n var switcherSessionActive=false\n var activeSessionKeybind=Defaults[.UserKeybind]\n var isBackwardModifierPressed=false\n var shortcutReads=0\n"
 ['    private func modifierFlagsMatch(', '    private func modifierSideMatches(', '    private func activeBackwardModifierFlag(',
  '    private static func eventFlagForKeyCode(', '    private static func modifierKeyCodes(', '    private func canUseBackwardModifier(',
  '    private func backwardModifierIsPressed(', '    private func updateModifierStatesFromFlags(', '    private func resolveAlternateShortcut(',
@@ -476,6 +479,10 @@ matcher.switcherSessionActive=false
 precondition(matcher.resolveAlternateShortcut(in:Array(resolvedRows.prefix(1)),keyCode:0,flags:[.maskAlternate,.maskShift]) == nil)
 precondition(matcher.resolveAlternateShortcut(in:resolvedRows,keyCode:0,flags:[.maskAlternate,.maskShift])?.id == shiftedRow.id)
 precondition(matcher.resolveAlternateShortcut(in:resolvedRows,keyCode:1,flags:.maskAlternate) == nil)
+Defaults.openBackward = true
+precondition(matcher.resolveAlternateShortcut(in:Array(resolvedRows.prefix(1)),keyCode:0,flags:[.maskAlternate,.maskShift])?.id == baseRow.id)
+precondition(matcher.resolveAlternateShortcut(in:resolvedRows,keyCode:0,flags:[.maskAlternate,.maskShift])?.id == shiftedRow.id)
+Defaults.openBackward = false
 matcher.switcherSessionActive=true; matcher.activeSessionKeybind=resolvedRows[0].keybind
 precondition(matcher.resolveAlternateShortcut(in:Array(resolvedRows.prefix(1)),keyCode:0,flags:[.maskAlternate,.maskShift])?.id == baseRow.id)
 precondition(matcher.resolveAlternateShortcut(in:resolvedRows,keyCode:0,flags:[.maskAlternate,.maskShift])?.id == shiftedRow.id, "Explicit bindings take precedence over in-session reverse cycling")

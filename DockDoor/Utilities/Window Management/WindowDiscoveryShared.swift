@@ -22,6 +22,7 @@ struct WindowCandidateAttributes {
     let size: CGSize?
     let position: CGPoint?
     let hasCloseButton: Bool
+    let isRemoteHostedSystemDialog: Bool
 
     init(axWindow: AXUIElement, hasCloseButton: Bool? = nil) {
         title = try? axWindow.title()
@@ -30,6 +31,14 @@ struct WindowCandidateAttributes {
         size = try? axWindow.size()
         position = try? axWindow.position()
         self.hasCloseButton = hasCloseButton ?? (axWindow.resolvedCloseButton() != nil)
+        isRemoteHostedSystemDialog = subrole == kAXDialogSubrole && !self.hasCloseButton && Self.hostsRemoteSystemContent(axWindow, title: title)
+    }
+
+    private static func hostsRemoteSystemContent(_ axWindow: AXUIElement, title: String?) -> Bool {
+        guard title?.isEmpty ?? true,
+              let children = try? axWindow.children()
+        else { return false }
+        return children.contains { (try? $0.subrole()) == "AXHostingView" }
     }
 }
 
@@ -230,6 +239,7 @@ enum WindowCandidateDiscriminator {
             return "live capture control proxy"
         }
         guard hasUsableGeometry(attributes) else { return "unusable geometry" }
+        guard !attributes.isRemoteHostedSystemDialog else { return "remote-hosted system dialog" }
 
         let specialApp = books(app) ||
             keynote(app) ||
@@ -572,19 +582,43 @@ private func geometryKey(for entry: [String: AnyObject]) -> CGWindowGeometryKey?
     )
 }
 
-func unspacedGeometryAliasWindowIDs(in candidates: [[String: AnyObject]]) -> Set<CGWindowID> {
-    let windows = candidates.compactMap { entry -> (id: CGWindowID, geometry: CGWindowGeometryKey, spaces: Set<Int>)? in
-        let windowID = CGWindowID((entry[kCGWindowNumber as String] as? NSNumber)?.uint32Value ?? 0)
-        guard windowID != 0, let geometry = geometryKey(for: entry) else { return nil }
-        return (windowID, geometry, Set(windowID.cgsSpaces().map { Int($0) }))
-    }
-    let spaceBackedGeometries = Set(windows.compactMap { window in
-        window.spaces.isEmpty ? nil : window.geometry
-    })
+struct WindowGeometryAliases {
+    private var hosts: [CGWindowGeometryKey: [CGWindowID]] = [:]
+    private var aliases: [CGWindowID: CGWindowGeometryKey] = [:]
 
-    return Set(windows.compactMap { window in
-        window.spaces.isEmpty && spaceBackedGeometries.contains(window.geometry) ? window.id : nil
-    })
+    init(_ candidates: [[String: AnyObject]]) {
+        var unspaced: [CGWindowID: CGWindowGeometryKey] = [:]
+        for entry in candidates {
+            let id = CGWindowID((entry[kCGWindowNumber as String] as? NSNumber)?.uint32Value ?? 0)
+            guard id != 0, let geometry = geometryKey(for: entry), let spaces = id.cgsSpacesIfAvailable() else { continue }
+            if spaces.isEmpty { unspaced[id] = geometry }
+            else { hosts[geometry, default: []].append(id) }
+        }
+        aliases = unspaced.filter { hosts[$0.value] != nil }
+    }
+
+    var ids: Set<CGWindowID> { Set(aliases.keys) }
+
+    // A hidden tab and a phantom window can share the same frame. Require a matching tab group.
+    func backgroundTabs(axElement: (CGWindowID) -> AXUIElement?) -> Set<CGWindowID> {
+        guard !Defaults[.collapseNativeTabsIntoSingleWindow], !aliases.isEmpty else { return [] }
+        var tabGroups: [CGWindowGeometryKey: Bool] = [:]
+        return Set(aliases.compactMap { id, geometry in
+            guard SLSWindowIsOrderedIn(id) == false else { return nil }
+            if tabGroups[geometry] == nil {
+                tabGroups[geometry] = hosts[geometry]?.contains { hostID in
+                    guard let host = axElement(hostID), let children = try? host.children() else { return false }
+                    return children.contains { child in
+                        guard (try? child.role()) == kAXTabGroupRole as String,
+                              let tabs = try? child.attribute(kAXTabsAttribute, [AXUIElement].self)
+                        else { return false }
+                        return tabs.count > 1
+                    }
+                }
+            }
+            return tabGroups[geometry] == true ? id : nil
+        })
+    }
 }
 
 func isNoninteractiveUntitledDialog(_ axWindow: AXUIElement) -> Bool {
@@ -1257,8 +1291,8 @@ enum WindowSpaces {
         }
     }
 
-    static func currentManagedSpaceID(mouseLocation: CGPoint = NSEvent.mouseLocation) -> CGSSpaceID? {
-        let displays = managedDisplays()
+    static func currentManagedSpaceID(mouseLocation: CGPoint = NSEvent.mouseLocation, in snapshot: [ManagedDisplayDescriptor]? = nil) -> CGSSpaceID? {
+        let displays = snapshot ?? managedDisplays()
         guard !displays.isEmpty else { return nil }
 
         if let mouseScreen = screenContainingMouse(mouseLocation) {
@@ -1292,6 +1326,19 @@ enum WindowSpaces {
         WindowSnapRegistry.existing?.remove(windowID: windowID)
         return SLSMoveWindowsToManagedSpace([windowID], targetSpaceID)
     }
+
+    static let requiresSpaceMoveConfirmation: Bool = if #available(macOS 27.3, *) { true } else { false }
+
+    @discardableResult
+    static func moveWindows(ofProcess pid: pid_t, toManagedSpace targetSpaceID: CGSSpaceID) -> Bool {
+        guard requiresSpaceMoveConfirmation, managedDisplays().contains(where: { $0.spaces.contains { $0.id == targetSpaceID && $0.kind == .desktop } }) else {
+            DebugLogger.log("WindowSpaces.moveWindows", details: "Target Space \(targetSpaceID) is not a desktop")
+            return false
+        }
+
+        guard SLSProcessAssignToSpace(pid, targetSpaceID) else { return false }
+        return SLSProcessAssignToSpace(pid, 0)
+    }
 }
 
 func shouldExcludeInactiveNativeTab(windowID: CGWindowID, isFullscreen: Bool, isOnscreen: Bool, windowSpaces: Set<Int>?) -> Bool {
@@ -1306,7 +1353,8 @@ func shouldAcceptWindow(axWindow: AXUIElement,
                         cgEntry: [String: AnyObject],
                         app: NSRunningApplication,
                         activeSpaceIDs: Set<Int>,
-                        scBacked: Bool) -> Bool
+                        scBacked: Bool,
+                        backgroundNativeTabIDs: Set<CGWindowID> = []) -> Bool
 {
     if WindowUtil.isInternalWindow(windowID) { return false }
 
@@ -1334,14 +1382,17 @@ func shouldAcceptWindow(axWindow: AXUIElement,
 
     if isOnscreen || scBacked { return true }
 
-    if app.isHidden || axIsFullscreen || axIsMinimized {
+    if app.isHidden || axIsMinimized {
         // AX marks inactive native tabs as minimized too; that must not bypass native visibility.
         guard fullscreenState != nil else { return true }
         return !shouldExcludeInactiveNativeTab(windowID: windowID, isFullscreen: axIsFullscreen, isOnscreen: isOnscreen, windowSpaces: knownWindowSpaces)
     }
 
-    if windowSpaces.isEmpty, SLSWindowIsOrderedIn(windowID) == false {
-        return false
+    let isOrderedOutWithoutSpace = knownWindowSpaces?.isEmpty == true && SLSWindowIsOrderedIn(windowID) == false
+    if axIsFullscreen, !isOrderedOutWithoutSpace { return true }
+
+    if isOrderedOutWithoutSpace {
+        return !Defaults[.collapseNativeTabsIntoSingleWindow] && backgroundNativeTabIDs.contains(windowID)
     }
 
     // Window on a different Space; a window whose only Spaces no longer exist is a ghost with a stale space ID

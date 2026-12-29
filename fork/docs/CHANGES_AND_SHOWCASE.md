@@ -6,6 +6,18 @@ For current feature explanations, see [DockFork: Features and Improvements](../s
 
 The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since published 0.5.1. See the [release record](RELEASE_NOTES_0.5.2.md) for the package and testing status.
 
+## DockDoor 1.42.7 integration
+
+The development merge covers 25 upstream commits through 70ecc701. It includes Cmd+Tab search, backward opening on the last window, native-tab discovery and closing, the macOS permission guide, Dock instance matching, active app indicator fixes and localization updates. Changes after the stable tag are deferred.
+
+In Appearance > General Appearance, **Show window controls on minimized/hidden windows** defaults on. The existing per-mode state and Space indicators and image dimming remain independent. Compact hover actions and post-action dismissal continue using DockFork preferences. The new **Second/Last** choice respects exact shortcut matches and persistent sessions that start without a highlight.
+
+With Cmd+Tab enhancements and search enabled, hold Command and press the search trigger to search the switcher's window list. The native strip stays active. Search takes precedence over window actions while typing. The Spaces Bar remains exclusive to the standalone switcher. On ambiguous Dock icons a native click can establish which instance is running before DockFork acts.
+
+On macOS 27.3 and later only the explicit app-wide Dock scroll command can use upstream's process assignment. Individual and selected-window moves stay scoped to their targets. Bring to Current Space uses the confirmed move path on those systems. The Dock reveal listener suppresses exits through macOS 26 and remains passive from macOS 27 onward.
+
+The isolated 1.42.7 Debug build was signed, relaunched and matched against both installed binaries on macOS 27.2.1. Targeted regression checks, 45 adapted upstream tests, version metadata validation, SwiftFormat and diff checks passed. The user verified the indicators, Cmd+Tab search, backward opening, native tabs and Dock behavior on the development build. Final review tightened process matching for multiple copies sharing a single Dock icon and rejected ambiguous name-only lookups. All 22 isolated Dock instance tests passed, including those two cases. Older macOS Dock behavior and macOS 27.3 permission and movement behavior remain unverified. The published release and preset are unchanged.
+
 ## Development: NotProton game windows
 
 NotProton game launchers that run the bundled Wine executable use the existing Wine discovery and action rules. Verified against a running Fallout 76 window. Its game fullscreen state is not native macOS fullscreen. No new discovery calls, file reads, or game-specific exceptions.

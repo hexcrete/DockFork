@@ -1,3 +1,7 @@
+## DockDoor 1.42.7 integration
+
+Upstream supplied Cmd+Tab search, initial selection choices, per-instance Dock resolution, the minimized/hidden controls switch and the permission guide. Keep DockFork-specific shortcut routing, independent indicator placement, existing Compact hover policy and scoped Space movement separate when extracting future contributions. The stable tag ends at 70ecc701. Later beta work remains separate.
+
 The partial Stage 3 filter pass must be extracted with its cached source-builder override, membership/selection lifetime, row-publication, clear-control and anchoring dependencies. Keep search and non-spatial exclusions, group after Space filtering, and preserve outside-view real/windowless selection. It is not just a view-local predicate. Native hover/filter layout and display testing remain manual gaps; fork fixtures/records remain excluded or adapted.
 
 November 18 upstream 1.42.5 integration adopts pointer-aligned Dock reveal and Bring to Current Space focus through existing fork cleanup and asynchronous executors. The gesture catalog already supported that action. Translations and release metadata are upstream work; do not list them as fork contributions. The minimized-tab safeguard remains an intentional difference. No upstream PR is submitted.

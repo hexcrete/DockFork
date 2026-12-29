@@ -193,6 +193,8 @@ extension Defaults.Key where T == UInt16 {
  static var spacesBarCycleKey:Self{Self(read:{Defaults.forward})}
  static var spacesBarBackwardCycleKey:Self{Self(read:{Defaults.backward})}
  static var searchTriggerKey:Self{Self(read:{Defaults.search})}
+ static var cmdTabCycleKey:Self{Self(read:{0})}
+ static var cmdTabBackwardCycleKey:Self{Self(read:{50})}
  static var switcherBackwardKeyCode:Self{Self(read:{56})}
  static var windowSwitcherSelectionKeyCode:Self{Self(read:{36})}
 }
@@ -212,7 +214,7 @@ enum WindowSwitcherShortcutResolver {
  static func resolvedPreviewShortcuts(_ shortcuts:[UserKeyBind],previewKeybind:UserKeyBind,mainKeybind:UserKeyBind)->[UserKeyBind]{shortcuts}
  static func resolvedAlternateShortcuts(_ shortcuts:[UserKeyBind],mainKeybind:UserKeyBind,previewShortcuts:[UserKeyBind])->[ResolvedAlternate]{shortcuts.map{ResolvedAlternate(keybind:$0)}}
 SWIFT
-%w[spaceCycleConflict searchTriggerConflict dependentKeyConflict combinationsMatch sidesOverlap normalizedModifiers].each do |name|
+%w[spaceCycleConflict searchTriggerConflict cmdTabSearchConflict dependentKeyConflict combinationsMatch sidesOverlap normalizedModifiers].each do |name|
   signature = %w[dependentKeyConflict combinationsMatch sidesOverlap].include?(name) ? "    private static func #{name}(" : "    static func #{name}("
   conflicts += block(constants, signature) + "\n"
 end
@@ -262,6 +264,14 @@ conflicts += <<~'SWIFT'
  Defaults.forward=4;Defaults.backward=5;Defaults.bar=true;search(4,.duplicate);search(5,.duplicate)
  Defaults.bar=false;search(4,nil)
  Defaults.vim=true;search(UInt16(kVK_ANSI_H),.duplicate);Defaults.vim=false;search(UInt16(kVK_ANSI_H),nil)
+ Defaults.search=44
+ precondition(WindowSwitcherShortcutResolver.cmdTabSearchConflict(mainKeybind:main)==nil)
+ for reserved:UInt16 in [0,50,48,36] {
+  Defaults.search=reserved
+  precondition(WindowSwitcherShortcutResolver.cmdTabSearchConflict(mainKeybind:main) == .duplicate)
+ }
+ Defaults.search=13; Defaults.previews=[UserKeyBind(keyCode:13,modifierFlags:Int(CGEventFlags.maskCommand.rawValue))]
+ precondition(WindowSwitcherShortcutResolver.cmdTabSearchConflict(mainKeybind:main) == .previewAction)
  print("PASS production Space-cycle conflict policy: unassigned, reserved/navigation, numbered Spaces, preview actions, alternate/persistent/Quick Switch bindings, duplicates and modifier sides/session modifiers")
  }
 }
@@ -626,7 +636,7 @@ ownership_source += <<~'SWIFT'
  var unfocusedStarts: [Bool] = []
  func takeKeyboardOwnership() {activeLaunchSource = .keyboard; trackpadSessionId = nil}
  func navigateSpaces(previewCoordinator:SharedPreviewWindowCoordinator,request:PreviewStateCoordinator.SpaceNavigationRequest) {spaceRequests.append(request)}
- func initializeWindowSwitching(previewCoordinator:SharedPreviewWindowCoordinator,mode:SwitcherInvocationMode,launchSource:WindowSwitcherLaunchSource,spaceNavigation:PreviewStateCoordinator.SpaceNavigationRequest?) async -> Bool {
+ func initializeWindowSwitching(previewCoordinator:SharedPreviewWindowCoordinator,opensBackward:Bool,mode:SwitcherInvocationMode,launchSource:WindowSwitcherLaunchSource,spaceNavigation:PreviewStateCoordinator.SpaceNavigationRequest?) async -> Bool {
   initializations += 1; activeLaunchSource = launchSource; unfocusedStarts.append(launchSource.startsUnfocused)
   trackpadSessionId = launchSource == .trackpad ? currentSessionId:nil
   if let spaceNavigation {spaceRequests.append(spaceNavigation)}

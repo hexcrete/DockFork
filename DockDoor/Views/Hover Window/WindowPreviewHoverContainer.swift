@@ -556,6 +556,7 @@ struct WindowPreviewHoverContainer: View {
         BaseHoverContainer(
             bestGuessMonitor: bestGuessMonitor,
             mockPreviewActive: mockPreviewActive,
+            maxHeight: previewStateCoordinator.panelHeightBudget,
             content: { windowGridContent() },
             backgroundAppearance: backgroundAppearance,
             cornerRadius: radii.container
