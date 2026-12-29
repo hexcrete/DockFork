@@ -36,7 +36,7 @@ Use the [Space-cycle keys][spaces-keybinds] to browse Desktops from the keyboard
 
 <a href="media/dock-space-indicator.mp4"><img src="media/dock-space-indicator.gif" alt="Moving a window between Spaces from its Dock preview" width="680"></a>
 
-**[Compact Mode indicators.][space-and-state-controls-settings]** The [Space number][space-and-state-controls-settings] and window state fit beside the traffic lights, so you can identify a window's Desktop even in a list of titles. Enable **Highlight Current Space** to spot windows on your current Desktop.
+**[Window state and Space indicators.][space-and-state-controls-settings]** Move minimized and hidden status indicators, along with the [Space number][space-and-state-controls-settings], next to the traffic light buttons to keep them visible without covering the preview. Enable **Highlight Current Space** to easily distinguish windows on your current Desktop.
 
 <a href="media/compact-space-and-state-controls.png"><img src="media/compact-space-and-state-controls.png" alt="Space and window-state indicators in a Compact Mode row" width="365"></a>
 
