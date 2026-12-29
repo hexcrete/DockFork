@@ -196,6 +196,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
         var isSearchFocused = false
         var isWindowSwitcherActive = false
         var isCmdTabPreview = false
+        var dockPreviewSessionID: UInt?
         var isSpacesNavigationActive = false
         var hasSelection = false
         var hasCheckedWindows = false
@@ -328,6 +329,8 @@ final class SharedPreviewWindowCoordinator: NSPanel {
             isSearchFocused: isSearchWindowFocused,
             isWindowSwitcherActive: windowSwitcherCoordinator.windowSwitcherActive,
             isCmdTabPreview: !windowSwitcherCoordinator.windowSwitcherActive && currentDockPosition == .cmdTab,
+            dockPreviewSessionID: isVisible && !windowSwitcherCoordinator.windowSwitcherActive && !windowSwitcherCoordinator.isKeybindSessionActive &&
+                currentDockPosition != .cmdTab && currentDockPosition != .cli ? windowSwitcherCoordinator.pointerInteractionSessionID : nil,
             isSpacesNavigationActive: highlightedSpaceID != nil,
             hasSelection: windowSwitcherCoordinator.currIndex >= 0 || highlightedSpaceID != nil,
             hasCheckedWindows: windowSwitcherCoordinator.checkedWindowCount > 0,

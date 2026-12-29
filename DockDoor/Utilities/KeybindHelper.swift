@@ -1341,6 +1341,21 @@ class KeybindHelper {
                 return nil
             }
 
+            if keyCode == Int64(kVK_Tab), flags.contains(.maskCommand), !shouldRouteCmdTabToWindowSwitcher,
+               !flags.hasSuperfluousModifiers(ignoring: [.maskCommand, .maskShift]),
+               let session = tapSnapshot.dockPreviewSessionID, !tapSnapshot.isNativeMenuTracking,
+               !DockObserver.isCmdTabSwitcherActive
+            {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !DockObserver.isCmdTabSwitcherActive else { return }
+                    let current = previewCoordinator.tapSnapshot
+                    guard !current.isKeybindSessionActive, !current.isWindowSwitcherActive else { return }
+                    if current.dockPreviewSessionID == session { previewCoordinator.hideWindow() }
+                    DockObserver.activeInstance?.startCmdTabPolling()
+                }
+                return Unmanaged.passUnretained(event)
+            }
+
             if let routing = previewCoordinator.contextMenuShortcutRoutingSnapshot(),
                let action = routing.actionsByKeyCode[UInt16(keyCode)],
                WindowSwitcherShortcutResolver.normalizedModifiers(Int(flags.rawValue)) ==

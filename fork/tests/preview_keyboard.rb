@@ -893,6 +893,72 @@ end
 
 dock = File.read("#{root}/DockDoor/Utilities/DockObserver.swift")
 panel = File.read("#{root}/DockDoor/Views/Hover Window/Shared Components/SharedPreviewWindowCoordinator.swift")
+# Exercise the actual Dock routing blocks with queued callbacks and inert input.
+click = block(dock, '            if type == .leftMouseDown, !event.flags.contains(.maskControl) {')
+callback = block(dock,'    private func eventTapCallback(')
+abort 'Explicit preview triggers must take priority and native clicks must retain cleanup' unless callback.index('if handleDockPreviewActivation(') < callback.index(click) && callback.index(click) < callback.rindex('prepareForNativeDockClick()')
+abort 'Cycle, Shift and ordinary click actions must all respect Control-click' unless %w[handleShiftClickNewWindow cycleClicks?.begin handleDockClick].all? { |name| click.include?(name) }
+handoff = block(handler, '            if keyCode == Int64(kVK_Tab), flags.contains(.maskCommand), !shouldRouteCmdTabToWindowSwitcher,')
+abort 'Native Cmd+Tab must reach macOS before ordinary preview navigation' unless handler.index(handoff) < handler.index('let (shouldConsume, actionTask) = determineActionForKeyDown(')
+handoff_source = <<~'SWIFT'
+import AppKit
+import Carbon
+enum HoverContainerPadding { static let container: CGFloat = 24 }
+final class DockObserver {
+ static var activeInstance: DockObserver? = DockObserver()
+ static var isCmdTabSwitcherActive = false
+ var starts = 0
+ func startCmdTabPolling() { starts += 1 }
+}
+enum DispatchQueue {
+ static var work: [()->Void] = []
+ static let main = Queue()
+ struct Queue { func async(_ action:@escaping ()->Void) { DispatchQueue.work.append(action) } }
+ static func drain() {let pending=work; work=[]; pending.forEach{$0()}}
+}
+SWIFT
+handoff_source += block(keybinds,'extension CGEventFlags {')+"\nfinal class Panel {\n"+block(panel,'    struct TapSnapshot {')+"\n"
+handoff_source += <<~'SWIFT'
+ var tapSnapshot = TapSnapshot()
+ var hides = 0
+ func hideWindow(){ hides += 1 }
+}
+final class KeyProbe {
+ let previewCoordinator = Panel()
+ func passes(_ flags: CGEventFlags, assigned:Bool=false, keyCode:Int64=Int64(kVK_Tab)) -> Bool {
+  let tapSnapshot = previewCoordinator.tapSnapshot
+  let shouldRouteCmdTabToWindowSwitcher = assigned
+  let event=CGEvent(source:nil)!
+  func route() -> Unmanaged<CGEvent>? {
+SWIFT
+handoff_source += handoff + "\nreturn nil\n}\nreturn route()?.takeUnretainedValue() === event\n}\n}\n"
+handoff_source += <<~'SWIFT'
+let probe=KeyProbe(), dock=DockObserver.activeInstance!
+let panel=probe.previewCoordinator
+precondition(!probe.passes(.maskCommand))
+panel.tapSnapshot.dockPreviewSessionID=1
+precondition(!probe.passes(.maskCommand, assigned:true))
+precondition(!probe.passes(.maskCommand, keyCode:0) && !probe.passes(.maskAlternate))
+precondition(!probe.passes([.maskCommand,.maskAlternate]) && !probe.passes([.maskCommand,.maskControl]))
+DockObserver.isCmdTabSwitcherActive=true
+precondition(!probe.passes(.maskCommand))
+DockObserver.isCmdTabSwitcherActive=false
+panel.tapSnapshot.isNativeMenuTracking=true
+precondition(!probe.passes(.maskCommand) && DispatchQueue.work.isEmpty)
+panel.tapSnapshot.isNativeMenuTracking=false
+precondition(probe.passes(.maskCommand));DispatchQueue.drain()
+precondition(panel.hides==1 && dock.starts==1)
+precondition(probe.passes([.maskCommand,.maskShift]));panel.tapSnapshot.dockPreviewSessionID=2;DispatchQueue.drain()
+precondition(panel.hides==1 && dock.starts==2)
+precondition(probe.passes(.maskCommand));panel.tapSnapshot.isKeybindSessionActive=true;DispatchQueue.drain()
+precondition(panel.hides==1 && dock.starts==2)
+print("PASS native Cmd+Tab passthrough, reverse, assigned bindings, modifier exclusions, native menu and stale-session guards")
+SWIFT
+Dir.mktmpdir('dockfork-native-tab-handoff-') do |dir|
+  File.write("#{dir}/handoff.swift", handoff_source)
+  abort 'Native Cmd+Tab handoff failed' unless system('swift', "#{dir}/handoff.swift")
+end
+
 cycle = block(dock, '    private struct WindowCycleState').sub('private struct', 'struct')
 suppression = block(panel, '    func shouldSuppressActionDrivenActivationDismissal(')
 fixture = <<~'SWIFT'

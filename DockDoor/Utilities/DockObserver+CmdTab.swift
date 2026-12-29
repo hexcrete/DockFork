@@ -196,7 +196,7 @@ extension DockObserver {
             WindowUtil.readCachedWindows(for: $0.processIdentifier, sortedBy: .cmdTab)
         }
         let cachedWindows = WindowUtil.cmdTabPreviewWindows(
-            from: WindowUtil.sortWindows(cachedSource, for: .cmdTab),
+            from: WindowUtil.sortWindows(WindowUtil.collapseNativeTabsIfNeeded(cachedSource), for: .cmdTab),
             app: resolvedApp
         )
 

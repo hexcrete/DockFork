@@ -42,6 +42,67 @@ cache_decision = purify[purify.index('                var shouldRemove =')...pur
 dock = File.read("#{root}/DockDoor/Utilities/DockObserver.swift")
 cache_to_filter = dock[dock.index('        var cachedWindows: [WindowInfo] = []')...dock.index('        // Filter cached windows by current space before showing preview')]
 abort 'Dock must not collapse the same cache twice' unless cache_to_filter.scan('collapseNativeTabsIfNeeded').size == 1
+cmd_tab = File.read("#{root}/DockDoor/Utilities/DockObserver+CmdTab.swift")
+cached = cmd_tab[cmd_tab.index('        let cachedSource =')...cmd_tab.index('        let elementPos =')]
+fresh = swift_function(util, '    private static func getActiveWindowsUpdatingCache(')
+filtered = swift_function(fresh, '        if let finalWindows = await WindowUtil.purifyAppCache(')
+abort 'Collapse cached tab groups once per Cmd+Tab selection, not per instance' unless cached.scan('collapseNativeTabsIfNeeded(cachedSource)').length == 1 && cmd_tab.scan('collapseNativeTabsIfNeeded').length == 1
+abort 'Grouped Dock icons must filter only after combining their windows' unless dock.include?('ignoreSingleWindowFilter: grouped') && dock.include?('if grouped, windows.count == 1, WindowFetchContext.dockPreview.shouldIgnoreAppsWithSingleWindow')
+counts = <<~'SWIFT'
+struct WindowInfo: Hashable { let id:Int; let group:Int; var isWindowlessApp=false; var isEffectivelyHiddenForUI=false; var isMinimized=false }
+struct NSRunningApplication { let processIdentifier:Int; var isTerminated=false }
+enum Key {case showWindowsFromCurrentSpaceOnlyInCmdTab,showWindowsFromCurrentMonitorOnlyInCmdTab,includeHiddenWindowsInCmdTab,showWindowlessAppsInCmdTab,ignoreAppsWithSingleWindowInCmdTab,ignoreAppsWithSingleWindow,showWindowlessAppsInDockPreview}
+enum Defaults {
+ static var ignore=true
+ static subscript(_ key:Key)->Bool {
+  switch key { case .ignoreAppsWithSingleWindow,.ignoreAppsWithSingleWindowInCmdTab:return ignore; case .includeHiddenWindowsInCmdTab:return true; default:return false }
+ }
+}
+extension WindowInfo { static func windowlessEntry(for app:NSRunningApplication)->Self { fatalError("Unexpected placeholder") } }
+SWIFT
+counts += swift_function(util,'enum WindowFetchContext {')+"\n"
+counts += <<~'SWIFT'
+enum WindowUtil {
+ static var rows:[WindowInfo]=[], collapse=true, passes=0
+ static func readCachedWindows(for pid:Int,sortedBy:WindowFetchContext)->[WindowInfo]{rows}
+ static func filterWindowsByCurrentSpace(_ w:[WindowInfo])->[WindowInfo]{w}
+ static func filterWindowsByCurrentMonitor(_ w:[WindowInfo])->[WindowInfo]{w}
+ static func sortWindows(_ w:[WindowInfo],for context:WindowFetchContext)->[WindowInfo]{w}
+ static func collapseNativeTabsIfNeeded(_ windows:[WindowInfo])->[WindowInfo]{
+  passes += 1
+  var groups=Set<Int>()
+  return windows.filter{!collapse || groups.insert($0.group).inserted}
+ }
+SWIFT
+counts += swift_function(util,'    static func cmdTabPreviewWindows(')+"\n"
+counts += " static func refreshed(_ context:WindowFetchContext, ignoreSingleWindowFilter:Bool = false)->[WindowInfo] {\n let finalWindows=Set(rows)\n"+filtered[(filtered.index('{')+1)...filtered.rindex('}')] + "\n }\n}\n"
+counts += "func cachedCount()->Int {\n let resolvedApp=NSRunningApplication(processIdentifier:1);let appCandidates=[resolvedApp]\n" + cached + " return cachedWindows?.count ?? 0\n}\n"
+counts += <<~'SWIFT'
+for collapse in [false,true] {
+ for ignore in [false,true] {
+  Defaults.ignore=ignore; WindowUtil.collapse=collapse
+  for separate in [false,true] {
+   WindowUtil.rows=[.init(id:1,group:1),.init(id:2,group:1)]
+   if separate {WindowUtil.rows.append(.init(id:3,group:2))}
+   let groups=WindowUtil.rows.count - (collapse ? 1 : 0)
+   let expected=ignore && groups==1 ? 0 : groups
+   WindowUtil.passes=0
+   precondition(cachedCount()==expected && WindowUtil.passes==1)
+   for context:WindowFetchContext in [.dockPreview,.cmdTab] {
+    WindowUtil.passes=0
+    precondition(WindowUtil.refreshed(context).count==expected && WindowUtil.passes==1)
+    precondition(WindowUtil.refreshed(context,ignoreSingleWindowFilter:true).count==groups)
+   }
+  }
+ }
+}
+print("PASS cached Cmd+Tab and refreshed single-window filtering after exactly one tab collapse, with optional filtering and bypass")
+SWIFT
+Dir.mktmpdir('dockfork-tab-count-') do |dir|
+  File.write("#{dir}/checks.swift",counts)
+  abort 'Tab count fixture failed' unless system('swift',"#{dir}/checks.swift")
+end
+
 fixture = <<~'SWIFT'
 import Foundation
 import CoreGraphics

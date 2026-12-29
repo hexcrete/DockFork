@@ -4,6 +4,12 @@ Internal media-planning document for maintainers, not a public feature guide. Se
 
 Capture plan for DockFork 0.5.1 and labeled development follow-ups. The full attribution review was conducted November 5, 2026 against published DockFork 0.5.0 source `5da34593` and incorporated upstream `c58cf6c0`. Implementation history and validation belong in the [commit ledger](COMMIT_LEDGER.md); feature explanations belong in [Changes and Showcase](CHANGES_AND_SHOWCASE.md).
 
+## Dock and Cmd+Tab follow-up checks
+
+- With cycling enabled, Control-click a Dock icon and confirm the native menu opens without switching windows. An explicitly configured Control-click preview trigger should still show previews.
+- With a Dock preview visible, check native Cmd+Tab and Cmd+Shift+Tab with enhancements on and off. Check a custom DockFork Cmd+Tab assignment separately.
+- With placeholders off and tab collapsing and **Ignore apps with one window** on, compare one tabbed window with two separate windows in Dock and Cmd+Tab, both initially and after refresh. Credit the underlying fixes to upstream.
+
 ## 1.42.7 integration checks
 
 - Compare minimized and hidden previews in regular and Compact layouts with traffic lights on and off. Check the fork's independent Space number, state placement and dimming controls.

@@ -6,9 +6,17 @@ For current feature explanations, see [DockFork: Features and Improvements](../s
 
 The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since published 0.5.1. See the [release record](RELEASE_NOTES_0.5.2.md) for the package and testing status.
 
+## Dock and Cmd+Tab follow-ups
+
+Three targeted adaptations from upstream after 1.42.7. Control-click opens the native Dock menu without triggering cycling, minimizing or hiding (057de09d). An explicitly assigned Control-click preview trigger still takes priority. Native Cmd+Tab and Cmd+Shift+Tab dismiss a Dock preview and pass through to macOS unless assigned to DockFork (15bd903b). A later dismissal cannot close a replacement switcher session.
+
+With native tab collapsing enabled, **Ignore apps with one window** counts the representative windows in the cached Cmd+Tab list and after discovery (1213e694). The Dock cache already used this order. When several app instances are grouped on a Dock icon, the refreshed count applies to the combined list. Existing per-mode placeholder settings still take precedence.
+
+The development build passed signing and source and binary comparisons after a launch retry. Seven focused suites, SwiftFormat and diff checks passed. The user verified the native Dock menu, Cmd+Tab navigation over a Dock preview and single-window filtering with native tabs. Grouped multi-instance refreshes were checked in source only.
+
 ## DockDoor 1.42.7 integration
 
-The development merge covers 25 upstream commits through 70ecc701. It includes Cmd+Tab search, backward opening on the last window, native-tab discovery and closing, the macOS permission guide, Dock instance matching, active app indicator fixes and localization updates. Changes after the stable tag are deferred.
+The development merge covers 25 upstream commits through 70ecc701. It includes Cmd+Tab search, backward opening on the last window, native-tab discovery and closing, the macOS permission guide, Dock instance matching, active app indicator fixes and localization updates. The three follow-ups above were adapted separately. The remaining upstream changes are deferred.
 
 In Appearance > General Appearance, **Show window controls on minimized/hidden windows** defaults on. The existing per-mode state and Space indicators and image dimming remain independent. Compact hover actions and post-action dismissal continue using DockFork preferences. The new **Second/Last** choice respects exact shortcut matches and persistent sessions that start without a highlight.
 

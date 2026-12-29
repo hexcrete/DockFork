@@ -1634,4 +1634,10 @@ Coverage ends at `842d0cc392fbc594979cd34c831cdb589f57537a`, verified against Gi
 | [`9da4ab16`](https://github.com/ejbills/DockDoor/commit/9da4ab1632bf0b44666dec6f0a6201b1e5af2c0b) | fix: show the right permission guide step when DockDoor is added from Recently Requested | Upstream | 1 |
 | [`70ecc701`](https://github.com/ejbills/DockDoor/commit/70ecc701966819693a1c6bd5509a657d2a07a829) | chore: sync macOS app localizations with Crowdin (#1776) | Upstream | 1 |
 
-Coverage includes the four documentation commits through 2882ac5dc0c03b2b9c4676266a6366b644c35a1a and all 25 incoming commits through 70ecc701966819693a1c6bd5509a657d2a07a829. The user verified the development build before final review. The next ledger entry will record the resulting merge hash and first-parent count.
+Coverage includes the four documentation commits through 2882ac5dc0c03b2b9c4676266a6366b644c35a1a and all 25 incoming commits through 70ecc701966819693a1c6bd5509a657d2a07a829. The user verified the development build before final review.
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [3b357456](https://github.com/hexcrete/DockFork/commit/3b357456b84490e466b451204bce04a8c99d733f) | Integrate DockDoor 1.42.7 with scoped Space moves, confirmed Dock targets, Cmd+Tab search and independent preview controls. | Merge | 71 |
+
+Coverage ends at 3b357456b84490e466b451204bce04a8c99d733f. The user verified the three post-tag adaptations. Their commit will be recorded in the next ledger update.

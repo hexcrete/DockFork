@@ -1,6 +1,6 @@
 ## DockDoor 1.42.7 integration
 
-Upstream supplied Cmd+Tab search, initial selection choices, per-instance Dock resolution, the minimized/hidden controls switch and the permission guide. Keep DockFork-specific shortcut routing, independent indicator placement, existing Compact hover policy and scoped Space movement separate when extracting future contributions. The stable tag ends at 70ecc701. Later beta work remains separate.
+Upstream supplied Cmd+Tab search, initial selection choices, per-instance Dock resolution, the minimized/hidden controls switch and the permission guide. Keep DockFork-specific shortcut routing, independent indicator placement, existing Compact hover policy and scoped Space movement separate when extracting future contributions. The stable tag ends at 70ecc701. The post-tag adaptations of 057de09d, 15bd903b and 1213e694 are upstream fixes. Preserve the fork-specific cycling, shortcut ownership and grouped-instance checks when reconciling them in future merges.
 
 The partial Stage 3 filter pass must be extracted with its cached source-builder override, membership/selection lifetime, row-publication, clear-control and anchoring dependencies. Keep search and non-spatial exclusions, group after Space filtering, and preserve outside-view real/windowless selection. It is not just a view-local predicate. Native hover/filter layout and display testing remain manual gaps; fork fixtures/records remain excluded or adapted.
 

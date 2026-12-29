@@ -630,6 +630,7 @@ final class DockObserver {
             previousStatus = .success(currentApp)
         }
 
+        let grouped = appsToFetchWindowsFrom.count > 1
         dockPreviewDiscoveryTask = Task.detached { [weak self] in
             await previousDiscoveryTask?.value
             guard !Task.isCancelled else { return }
@@ -639,10 +640,13 @@ final class DockObserver {
                 for appInstance in appsToFetchWindowsFrom {
                     guard !Task.isCancelled else { return }
                     try await windows.append(contentsOf: DebugLogger.measureAsync("getActiveWindows (\(refreshLogContext))", details: "PID: \(appInstance.processIdentifier)") {
-                        try await WindowUtil.getActiveWindows(of: appInstance)
+                        try await WindowUtil.getActiveWindows(of: appInstance, ignoreSingleWindowFilter: grouped)
                     })
                 }
                 guard !Task.isCancelled else { return }
+                if grouped, windows.count == 1, WindowFetchContext.dockPreview.shouldIgnoreAppsWithSingleWindow {
+                    windows = []
+                }
 
                 if Defaults[.showWindowsFromCurrentSpaceOnly] {
                     windows = WindowUtil.filterWindowsByCurrentSpace(windows)
@@ -1200,14 +1204,12 @@ final class DockObserver {
                 return nil
             }
 
-            if type == .leftMouseDown, event.flags.contains(.maskShift),
-               app.bundleIdentifier != Bundle.main.bundleIdentifier
-            {
-                handleShiftClickNewWindow(app: app)
-                return nil
-            }
-
-            if type == .leftMouseDown {
+            // Explicit modifier-click preview triggers were resolved above. Leave other Control-clicks to the Dock.
+            if type == .leftMouseDown, !event.flags.contains(.maskControl) {
+                if event.flags.contains(.maskShift), app.bundleIdentifier != Bundle.main.bundleIdentifier {
+                    handleShiftClickNewWindow(app: app)
+                    return nil
+                }
                 if windowCyclingEnabled,
                    app.bundleIdentifier != Bundle.main.bundleIdentifier,
                    canCycleWindows(of: app),

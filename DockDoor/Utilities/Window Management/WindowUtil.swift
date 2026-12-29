@@ -2958,8 +2958,9 @@ extension WindowUtil {
 
         // Purify cache and return
         if let finalWindows = await WindowUtil.purifyAppCache(with: app.processIdentifier, removeAll: false) {
-            guard ignoreSingleWindowFilter || !context.shouldIgnoreAppsWithSingleWindow || finalWindows.count > 1 else { return [] }
-            return sortWindows(collapseNativeTabsIfNeeded(Array(finalWindows)), for: context)
+            let windows = collapseNativeTabsIfNeeded(Array(finalWindows))
+            guard ignoreSingleWindowFilter || !context.shouldIgnoreAppsWithSingleWindow || windows.count > 1 else { return [] }
+            return sortWindows(windows, for: context)
         }
 
         return []
