@@ -8,6 +8,16 @@ The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since publish
 
 The [0.5.3 release notes](RELEASE_BODY_0.5.3.md) distinguish changes from DockDoor from DockFork-specific adaptations. The [release record](RELEASE_NOTES_0.5.3.md) covers the published Apple Silicon package and its verification. The 0.5.2 showcase preset was reused unchanged.
 
+## Temporary Space-move workaround
+
+On macOS 27.3.1, WindowManager rejected bridged single-window moves. Published 0.5.3 notes disclose this limitation. The release tag and binary are unchanged.
+
+The development build uses upstream's process-wide assignment for confirmed Desktop moves on macOS 27.3 and later. Bring to Current Space, the Space dropdown, numbered Space shortcuts, preview drops, Space contents actions and scripted moves use the same executor. It reserves application scope and submits at most one assignment per app per request, confirms each requested window and reconciles sibling membership. A content plan that assigns the same app to different Desktops fails those targets before mutation. Different apps may still complete. An already-current target does not issue a move. Placement, reveal and foreground policies remain with their callers. Older macOS versions retain native per-window moves.
+
+Focused action, linked-tiling, responsiveness, upstream-integration and Spaces presentation checks passed. The signed Debug build launched on retry and matched its source patch and both installed binaries. The user verified the unified development build. Exhaustive native coverage across versions and displays was not run.
+
+Follow-up: restore true single-window moves without changing other windows' Desktop membership. Recheck current macOS and upstream support first. If no native per-window API is available, evaluate carrying a disposable window by its title bar through a Desktop switch. Verify follow-off behavior and same-app Swap/Shift before replacing the fallback.
+
 ## Dock hover subscription recovery
 
 Adapted upstream `e5cedae95f` in isolation. DockFork marks the observer, list and Dock PID ready only inside the successful Accessibility registration callback. A missing list, failed observer creation or refused notification keeps setup eligible for the existing five-second health check. Healthy subscriptions add no new work. Dock rebuild detection, click matching and Dock visibility behavior are unchanged.

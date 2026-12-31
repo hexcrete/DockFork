@@ -1655,3 +1655,11 @@ Coverage ends at f6992bb67b9b3ec42ab490d34e37464b6014bcd8, the published 0.5.3 s
 | [95f45611](https://github.com/hexcrete/DockFork/commit/95f456118469dc7d9c61ae178e76f3866612acc8) | Record 0.5.3 publication and update the latest-release links. | Docs | 6 |
 
 Coverage extends through 95f456118469dc7d9c61ae178e76f3866612acc8. The next ledger update records the verified Dock hover recovery adaptation.
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [f82e44ea](https://github.com/hexcrete/DockFork/commit/f82e44ead0adf2c101aa91c7dd242f7209ba2ff6) | Adapt upstream Dock hover recovery to retry failed registrations without publishing partial observer state. | Fix | 3 |
+
+| [ec153526](https://github.com/hexcrete/DockFork/commit/ec153526799f2ea072d3fb7a0af5cc9e2a061c35) | Record the published 0.5.3 notes-only disclosure for macOS 27.3 Space moves. | Docs | 2 |
+
+Coverage extends through ec153526799f2ea072d3fb7a0af5cc9e2a061c35. The user verified the temporary unified Space-move workaround. Its commit will be recorded in the next ledger update.

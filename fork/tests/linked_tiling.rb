@@ -114,9 +114,24 @@ struct WindowInfo {
  @MainActor func bringToFrontConfirmed() async -> Bool { Model.focus.append(id); return !axElement.focusFails }
 }
 enum WindowSpaces {
+ static var requiresSpaceMoveConfirmation = false, refusesAppMove = false
+ static var appMoves: [pid_t] = []
+ static func moveWindows(ofProcess pid: pid_t, toManagedSpace id: UInt64) -> Bool {
+  WindowSpaces.appMoves.append(pid)
+  if WindowSpaces.refusesAppMove { return false }
+  for window in WindowUtil.readCachedWindows(for: pid) where !window.isWindowlessApp && window.isFullscreen != true {
+   window.axElement.spaces = [id]
+  }
+  return true
+ }
  struct Space { let id: UInt64; enum Kind { case desktop }; var kind: Kind = .desktop }
  struct Destination { var space: Space }
- static func sourceSpaceIDs(for window: WindowInfo) -> Set<UInt64> { window.axElement.spaces }
+static func move(windowID: CGWindowID,toManagedSpace id: UInt64) -> Bool {
+ Model.moves += 1
+ FakeAX.windows[windowID]?.spaces = [id]
+ return true
+}
+static func sourceSpaceIDs(for window: WindowInfo) -> Set<UInt64> { window.axElement.spaces }
  static func destination(forSpaceID: UInt64) -> Destination? { Destination(space: Space(id: forSpaceID)) }
  static func destination(forSpaceID: UInt64, in topology: [Int]) -> Destination? { destination(forSpaceID: forSpaceID) }
  static func managedDisplays() -> [Int] { [] }
@@ -132,12 +147,14 @@ enum LauncherShortcutResolver { static func application(forProcessIdentifier pid
 enum DockObserver { static func getMousePosition() -> CGPoint { CGPoint(x: 400, y: 400) } }
 enum DebugLogger { static func log(_ label: String, details: String) {} }
 @MainActor enum Model {
- static var placements = 0, moves = 0
+ static var placements = 0
+ nonisolated(unsafe) static var moves = 0
+
  static var focus: [CGWindowID] = []
  static var dragPlacements:[(CGWindowID,CGPoint)]=[]
  static var afterPlacement: ((Int) -> Void)?
  static var active = true
- static func reset() { dragPlacements=[];placements = 0; moves = 0; focus = []; afterPlacement = nil; active = true }
+ static func reset() { WindowSpaces.appMoves=[];WindowSpaces.refusesAppMove=false;dragPlacements=[];placements = 0; moves = 0; focus = []; afterPlacement = nil; active = true }
 }
 enum ActionFeedbackOutcome { case completed, requested, failed, cancelled }
 final class ActionFeedbackHandle {
@@ -152,6 +169,7 @@ final class ActionFeedbackHandle {
  }
 }
 enum WindowUtil {
+ static func updateCachedWindowState(_ window:WindowInfo,spaceID:Int?) {}
  static func refreshCachedPreviewAfterProgrammaticResize(_ window:WindowInfo,targetScreenIdentifier:String) {}
  static func scheduleCachedWindowMetadataReconciliation(pid:pid_t,windowID:CGWindowID) {}
 struct WindowPlacementResult {}
@@ -171,12 +189,21 @@ static var cachedWindows: [WindowInfo] = []
   !Set(window.axElement.spaces.map(Int.init)).isDisjoint(with: activeSpaceIDs)
  }
  static func windowInfo(for element: FakeAX, app: App, windowID: CGWindowID) -> WindowInfo? { WindowInfo(id: windowID, app: app, axElement: element) }
- @MainActor static func performConfirmedSpaceMove(_ window: WindowInfo, to destination: ManagedSpaceDestination,
-    dismissPreviews: (() -> Void)?, switchToDestination: Bool, bringToFront: Bool,
-    isRequestActive: @escaping @MainActor () -> Bool, completion: @escaping (Bool) -> Void) -> (@MainActor () -> Void)? {
-  Model.moves += 1
-  window.axElement.spaces = [destination.space.id]; completion(true); return {}
+struct PendingWindowRefresh { let token: UUID; let task: Task<Void,Never> }
+static let managedSpaceMoveLock = NSLock()
+static var pendingManagedSpaceMoves: [String: PendingWindowRefresh] = [:]
+static func removePendingManagedSpaceMove(key:String,token:UUID) {
+ managedSpaceMoveLock.withLock {
+  if pendingManagedSpaceMoves[key]?.token==token { pendingManagedSpaceMoves[key]=nil }
  }
+}
+@MainActor static func performConfirmedSpaceMove(_ window: WindowInfo, to destination: ManagedSpaceDestination,
+   dismissPreviews: (() -> Void)?, switchToDestination: Bool, bringToFront: Bool,
+   isRequestActive: @escaping @MainActor () -> Bool, completion: @escaping @MainActor (Bool) -> Void) -> (@MainActor () -> Void)? {
+ guard isRequestActive() else { return nil }
+ guard let task=moveWindowConfirmed(window,toManagedSpace:destination.space.id,completion:completion) else {return nil}
+ return { task.cancel() }
+}
  @MainActor static func setHiddenStateConfirmed(for app: App, isHidden: Bool) async -> Bool { app.isHidden = isHidden; return true }
  @MainActor static func setMinimizedWindowsConfirmed(_ windows: [WindowInfo], isMinimized: Bool) async -> [WindowInfo] {
   for window in windows { window.axElement.minimized = isMinimized }; return windows
@@ -222,6 +249,10 @@ SWIFT
 source = block(info, 'enum WindowFrameTransactions {') + "\n" + stubs + block(util, '    static func autoTileTargets(') + "\n" + block(util, '    struct PreviewBatchResult') + "\n" + block(util, '    @MainActor\n    static func tilePreviewWindows('.gsub('\\n', "\n")) + "\n" + block(util, '    @MainActor\n    private static func performWindowGroupPlacement('.gsub('\\n', "\n")) + "\n}\n" + registry + "\n" + block(info, 'enum PreviewTilingLayout {') + "\n" + block(info, 'enum WindowFramePlacementResult {')
 drag = File.read("#{ROOT}/DockDoor/Views/Hover Window/Shared Components/DragPreviewCoordinator.swift")
 source += "\n"+block(drag,'struct PreviewDragTarget {')+"\n"+block(drag,'enum PreviewDragLayout {')+"\nextension WindowUtil {\n@MainActor\n"+block(util,'    static func placeDraggedWindows(')+"\n}\n"
+source += "\nextension WindowUtil {\n"
+source += "@MainActor\n" + block(util, '    static func moveWindowConfirmed(') + "\n"
+source += block(util, '    private static func requestAppSpaceMove(') + "\n"
+source += block(util, '    private static func waitForManagedSpaceMembership(') + "\n}\n"
 abort 'Every new drag must cancel the prior released drop' unless %w[startDragging startSpaceDragging].all? { |name| block(drag, "    func #{name}(").include?('beginDragging(at: location, token: token)') } && block(drag, '    private func beginDragging(').include?('cancelPendingDrop()')
 abort 'Ghost cleanup must not cancel a released drop' if block(drag, '    func endDragging(').include?('cancelPendingDrop()')
 source += "\n@MainActor final class DragPreviewCoordinator {\nprivate var dropToken: UUID?\nprivate var dropTask: Task<Void, Never>?\n"
@@ -742,6 +773,34 @@ Model.reset()
 let invalidDrop=await WindowUtil.placeDraggedWindows([PreviewDragTarget(window:partiallyMovable[0],originalFrame:.zero)],at:.zero,on:NSScreen(),destination:WindowSpaces.destination(forSpaceID:1)!,isRequestActive:{true})
 precondition(invalidDrop.succeeded.isEmpty && invalidDrop.failed.count==1 && Model.moves==0 && Model.dragPlacements.isEmpty && Model.focus.isEmpty)
 print("PASS released group drops: Space confirmation/reveal precedes placement, formation uses visible bounds, foreground order ignores resize preference, preview disappearance retains operation, partial failures and invalid-frame no-op")
+Model.reset();WindowSpaces.requiresSpaceMoveConfirmation=true
+let single = windows(2), dragged = single[0]
+let sibling = WindowInfo(id: single[1].id, app: dragged.app, axElement: single[1].axElement)
+let singleTarget = PreviewDragTarget(window: dragged, originalFrame: dragged.axElement.frame)
+let destination = WindowSpaces.destination(forSpaceID: 1)!
+WindowUtil.cachedWindows = [dragged,sibling]
+dragged.axElement.spaces=[2];sibling.axElement.spaces=[3]
+let appDrop=await WindowUtil.placeDraggedWindows([singleTarget],at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(appDrop.succeeded.map(\.id)==[dragged.id] && appDrop.failed.isEmpty && WindowSpaces.appMoves==[dragged.app.processIdentifier] && Model.moves==0)
+precondition(sibling.axElement.spaces==[1] && Model.dragPlacements.map(\.0)==[dragged.id] && Model.focus==[dragged.id])
+Model.reset();sibling.axElement.spaces=[3]
+_ = await WindowUtil.placeDraggedWindows([singleTarget],at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(WindowSpaces.appMoves.isEmpty && sibling.axElement.spaces==[3] && Model.dragPlacements.map(\.0)==[dragged.id])
+Model.reset();dragged.axElement.spaces=[2]
+let siblingBlocker = WindowActionOwnership.shared.begin([PreviewWindowIdentity(sibling)], protect: true)
+let busyDrop=await WindowUtil.placeDraggedWindows([singleTarget],at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(busyDrop.failed==[PreviewWindowIdentity(dragged)] && WindowSpaces.appMoves.isEmpty && Model.dragPlacements.isEmpty)
+let groupedDrop=await WindowUtil.placeDraggedWindows([singleTarget,PreviewDragTarget(window:sibling,originalFrame:sibling.axElement.frame)],at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(groupedDrop.succeeded.isEmpty && Set(groupedDrop.failed)==Set([PreviewWindowIdentity(dragged),PreviewWindowIdentity(sibling)]) && WindowSpaces.appMoves.isEmpty && Model.moves==0)
+siblingBlocker.finish()
+Model.reset()
+let groupedTargets=[singleTarget,PreviewDragTarget(window:sibling,originalFrame:sibling.axElement.frame)]
+let deduplicated=await WindowUtil.placeDraggedWindows(groupedTargets,at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(deduplicated.failed.isEmpty && deduplicated.succeeded.map(\.id)==[dragged.id,sibling.id] && WindowSpaces.appMoves==[dragged.app.processIdentifier])
+Model.reset();dragged.axElement.spaces=[2];WindowSpaces.refusesAppMove=true
+let refusedDrop=await WindowUtil.placeDraggedWindows([singleTarget],at:pointer,on:NSScreen(),destination:destination,isRequestActive:{true})
+precondition(refusedDrop.failed==[PreviewWindowIdentity(dragged)] && Model.moves==0 && Model.dragPlacements.isEmpty && Model.focus.isEmpty)
+print("PASS macOS 27.3 desktop drops: confirmed whole-app move before positioning only the dragged window, current-Desktop no-op, sibling ownership, partial admission and refusal")
 print("PASS all production-flow checks; OS calls are simulated, native interaction remains a separate test")
 
  }

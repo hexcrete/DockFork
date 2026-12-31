@@ -1909,7 +1909,9 @@ puts 'PASS Space icon visibility: default-on preference wiring, Appearance searc
 util = File.read("#{root}/DockDoor/Utilities/Window Management/WindowUtil.swift")
 drop_source = <<~'SWIFT'
 import Foundation
-struct PreviewWindowIdentity: Hashable { let id: Int; init(_ w: WindowInfo) { id = w.id } }
+typealias CGSSpaceID = Int
+typealias pid_t = Int
+struct PreviewWindowIdentity: Hashable { let id: Int; let pid: Int; init(_ w: WindowInfo) { id = w.id; pid = w.app.processIdentifier } }
 final class App { var isHidden = false; let processIdentifier = 1 }
 struct WindowInfo {
  let id: Int; let app: App; var isMinimized = false
@@ -1934,6 +1936,7 @@ final class ActionFeedbackHandle {
  static func reset() { members = [:]; invalid = []; failures = []; pending = []; issued = []; focus = []; cancels = 0; active = true; afterMove = nil }
 }
 @MainActor enum WindowSpaces {
+ static let requiresSpaceMoveConfirmation = false
  static func managedDisplays() -> [Int] { [1] }
  static func validateMoveSourceConfirmed(_ w: WindowInfo, in displays: [Int]) async -> Int? { Model.invalid.contains(w.id) ? 1 : nil }
  static func sourceSpaceIDs(for w: WindowInfo) -> Set<Int> { Model.members[w.id] ?? [1] }
@@ -2057,6 +2060,7 @@ final class ActionFeedbackHandle {
  static func reset(){displays=initial;windows=[WindowInfo(id:1,app:a),WindowInfo(id:2,app:b),WindowInfo(id:3,app:a)];memberships=[1:[1],2:[3],3:[4]];failures=[];issued=[];focuses=0;reads=0;hold=false;onIssued=nil;a.isHidden=false;b.isHidden=false}
 }
 @MainActor enum WindowSpaces {
+ static var requiresSpaceMoveConfirmation = false
  static func managedDisplays()->[ManagedDisplayDescriptor]{World.displays}
  static func destination(forSpaceID id:UInt64,in displays:[ManagedDisplayDescriptor])->ManagedSpaceDestination?{for d in displays{if let s=d.spaces.first(where:{$0.id==id}){return .init(display:d,space:s)}};return nil}
  static func validateMoveSourceConfirmed(_ w:WindowInfo,in displays:[ManagedDisplayDescriptor])async->Int?{World.reads+=1;return w.isFullscreen==true || (World.memberships[w.id]?.count ?? 0)>1 ? 1:nil}
@@ -2201,6 +2205,15 @@ precondition(SpaceContentsLayout.dragSymbol(for:.gap(.init(displayID:"a",beforeS
   let result=try await WindowUtil.moveSpaceContents(plan,feedback:feedback)
   precondition(result.failed.isEmpty && World.memberships[1]==[3] && World.memberships[2]==[1] && World.issued==[1,2])
   precondition(World.a.isHidden && World.windows[0].isMinimized && World.focuses==0 && feedback.results.count==2 && feedback.order.count==2 && protectedChecks==2)
+  World.reset();WindowSpaces.requiresSpaceMoveConfirmation=true
+  let conflictingPlan=SpaceContentsPlan(topology:SpaceContentsTopology(World.displays),moves:[
+   SpaceContentsPlan.Move(window:World.windows[0],sourceID:1,destination:WindowSpaces.destination(forSpaceID:3,in:World.displays)!),
+   SpaceContentsPlan.Move(window:WindowInfo(id:7,app:World.a),sourceID:3,destination:WindowSpaces.destination(forSpaceID:1,in:World.displays)!)
+  ])
+  World.memberships[7]=[3]
+  let conflictingResult=try await WindowUtil.moveSpaceContents(conflictingPlan)
+  precondition(conflictingResult.failed.count==2 && World.issued.isEmpty,"Conflicting app destinations must fail before either move")
+  WindowSpaces.requiresSpaceMoveConfirmation=false
   let released=WindowActionOwnership.shared.begin(plan.moves.map{PreviewWindowIdentity($0.window)});precondition(released.rejected.isEmpty);released.finish()
   World.reset();let shift=try WindowUtil.planSpaceContents(from:1,to:4,action:.shift)
   World.failures=[2]

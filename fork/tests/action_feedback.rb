@@ -1179,13 +1179,16 @@ struct WindowInfo {
 final class FakeAX {
  static let shared=FakeAX();var refuses=false,hasCloseControl=false
  func focusedWindow()throws->FakeAX? {self}
- func attribute<T>(_ key:String,_ type:T.Type)throws->T? {nil}
+ func parent()throws->FakeAX? {nil}
+ func attribute<T>(_ key:String,_ type:T.Type)throws->T? { key == kAXSelectedAttribute ? true as? T : nil }
  func performAction(_ action:String)throws {if refuses {throw NSError(domain:"AX",code:1)}}
  func children()throws->[FakeAX] {hasCloseControl ? [self]:[]}
  func role()throws->String {"AXButton"}
  func subrole()throws->String {"AXCloseButton"}
 }
 func FakeAXCreateApplication(_ pid:Int32)->FakeAX {FakeAX.shared}
+func FakeAXPerformAction(_ tab:FakeAX,_ action:CFString)->AXError {tab.refuses ? .failure : .success}
+func FakeAXCopyActionNames(_ tab:FakeAX,_ names:inout CFArray?)->AXError {.failure}
 final class TestScreen {static let shared=TestScreen();static func screenFromQuartzPoint(_ p:CGPoint)->TestScreen {shared};func uniqueIdentifier()->String {"screen"}}
 enum TestWorkspace {static let shared=TestWorkspaceValue()}
 final class TestWorkspaceValue {var runningApplications:[TestApp]=[];var frontmostApplication:TestApp?}

@@ -49,6 +49,7 @@ activation = tap[task_start..task_end]
 
 source = <<~'SWIFT'
 import Foundation
+typealias CGSSpaceID = UInt64
 typealias AXUIElement = FakeAX
 let kAXFullscreenAttribute = "fullscreen", kAXHiddenAttribute = "hidden"
 enum AXFailure: Error { case refused }
@@ -332,8 +333,8 @@ move_command = script.split('class MoveWindowCommand:', 2).last.split('@objc(', 
 abort 'Script duplicates asynchronous Space validation outside request ownership' if move_command.include?('await WindowSpaces.validateMoveConfirmed')
 source = <<~'SWIFT'
 import Foundation
-typealias pid_t = Int32
 typealias CGSSpaceID = UInt64
+typealias pid_t = Int32
 final class Gate: @unchecked Sendable {let entered=DispatchSemaphore(value:0),release=DispatchSemaphore(value:0)}
 final class AX: @unchecked Sendable {
  var full=false,reads=0;var gate:Gate?
@@ -361,6 +362,7 @@ SWIFT
 source += block(spaces, 'enum ManagedSpaceMoveValidationError:') + "\n"
 source += <<~'SWIFT'
 enum WindowSpaces {
+ static let requiresSpaceMoveConfirmation = false
  static let topology=[ManagedDisplayDescriptor(identifier:"display",spaces:[ManagedSpaceDescriptor(id:1),ManagedSpaceDescriptor(id:2),ManagedSpaceDescriptor(id:3)])]
  static func managedDisplays()->[ManagedDisplayDescriptor] {topology}
  static func sourceSpaceIDs(for window:WindowInfo)->Set<UInt64> {window.spaces}
@@ -508,7 +510,7 @@ abort 'Drop must cancel hover ownership before fallback' unless interaction.inde
  abort "Missing cleanup on #{property}" unless handler&.include?('cancelSpringLoading()')
 end
 abort 'Disappearance must cancel hover ownership' unless block(interaction, '            .onDisappear').include?('cancelSpringLoading()')
-source = "import Foundation\nenum PreviewHoverAction { case tap, none }\n"
+source = "import Foundation\ntypealias CGSSpaceID = UInt64\nenum PreviewHoverAction { case tap, none }\n"
 source += "enum Policy {\n#{policy}\n}\n"
 source += "@MainActor final class Target {\nvar isVisible = true\nprivate var externalDragTargetToken: UUID?\n"
 source += coordinator.lines.find { |line| line.include?('var hasExternalDragTarget: Bool') } || abort('Missing target property')
@@ -558,6 +560,7 @@ abort 'Visibility sync timing changed' unless schedule.include?('[80_000_000, 22
 abort 'Superseded sync can clear the newer task' unless schedule.include?("await syncVisibilityState(processIdentifier: pid)\n                guard !Task.isCancelled")
 source = <<~'SWIFT'
 import Foundation
+typealias CGSSpaceID = UInt64
 let kAXHiddenAttribute = "hidden"
 final class Gate: @unchecked Sendable {let entered=DispatchSemaphore(value:0),release=DispatchSemaphore(value:0)}
 final class AX: @unchecked Sendable {

@@ -806,7 +806,6 @@ extension WindowUtil {
             return result
         }
 
-        // On 27.3 the bridge can accept a window request without moving it. Never broaden its scope.
         if action == .bringToCurrentSpace, WindowSpaces.requiresSpaceMoveConfirmation {
             let displays = WindowSpaces.managedDisplays()
             guard let id = WindowSpaces.currentManagedSpaceID(in: displays),
@@ -1195,16 +1194,33 @@ extension WindowUtil {
             cancel()
         } }
         let topology = WindowSpaces.managedDisplays()
+        // Snapshot assigned sources before a whole-app move changes sibling membership.
+        var conflictingApps = Set<pid_t>()
+        var originalSources: [PreviewWindowIdentity: Set<CGSSpaceID>] = [:]
+        if WindowSpaces.requiresSpaceMoveConfirmation, !assignments.isEmpty {
+            var destinations: [pid_t: CGSSpaceID] = [:]
+            for window in targets {
+                let identity = PreviewWindowIdentity(window)
+                guard let assignment = assignments[identity] else { continue }
+                if let previous = destinations.updateValue(assignment.destination.space.id, forKey: identity.pid),
+                   previous != assignment.destination.space.id
+                { conflictingApps.insert(identity.pid) }
+                originalSources[identity] = WindowSpaces.sourceSpaceIDs(for: window)
+            }
+        }
         for window in targets {
             guard !Task.isCancelled, isRequestActive() else { return PreviewBatchResult(succeeded: succeeded, failed: failed) }
             let identity = PreviewWindowIdentity(window)
             guard request.contains(identity) else { failed.append(identity); feedback?.finish(identity, .failed); continue }
+            if conflictingApps.contains(identity.pid) {
+                failed.append(identity); feedback?.finish(identity, .failed); continue
+            }
             let assignment = assignments[identity]
             let targetDestination = assignment?.destination ?? destination
             let sourceError = await WindowSpaces.validateMoveSourceConfirmed(window, in: topology)
             guard !Task.isCancelled, isRequestActive() else { return PreviewBatchResult(succeeded: succeeded, failed: failed) }
             let sources = sourceError == nil ? WindowSpaces.sourceSpaceIDs(for: window) : []
-            if let expected = assignment?.sourceID, !sources.contains(expected) {
+            if let expected = assignment?.sourceID, !(originalSources[identity] ?? sources).contains(expected) {
                 failed.append(identity); feedback?.finish(identity, .failed); continue
             }
             if sourceError == nil,
@@ -1285,26 +1301,27 @@ extension WindowUtil {
                                     isRequestActive: @escaping @MainActor () -> Bool, feedback: ActionFeedbackHandle? = nil) async -> PreviewBatchResult
     {
         guard !Task.isCancelled else { return PreviewBatchResult() }
-        if WindowActionRequest.current == nil {
-            return await WindowActionRequest.run(targets.map { PreviewWindowIdentity($0.window) }) { request in
-                var result = await placeDraggedWindows(targets.filter { request.contains(PreviewWindowIdentity($0.window)) }, at: pointer, on: screen,
-                                                       destination: destination, isRequestActive: isRequestActive, feedback: feedback)
-                result.failed += request.rejected
-                return result
-            } ?? PreviewBatchResult(failed: targets.map { PreviewWindowIdentity($0.window) })
-        }
-        defer { feedback?.finishRemaining(.cancelled) }
-        guard let centers = PreviewDragLayout.centers(for: targets.map(\.originalFrame), at: pointer, within: screen.visibleFrame) else {
-            feedback?.finishRemaining(.failed)
-            return PreviewBatchResult(failed: targets.map { PreviewWindowIdentity($0.window) })
-        }
-        let centerByIdentity = Dictionary(uniqueKeysWithValues: zip(targets, centers).map { (PreviewWindowIdentity($0.0.window), $0.1) })
-        return await performWindowGroupPlacement(targets.map(\.window), destination: destination,
-                                                 raiseWindows: true, isRequestActive: isRequestActive, feedback: feedback)
-        { window, _, _ in
-            guard let center = centerByIdentity[PreviewWindowIdentity(window)] else { return .failed }
-            return await placeWindowCentered(window, at: center, on: screen, isRequestActive: isRequestActive) != nil ? .confirmed : .failed
-        }
+        let ownsRequest = WindowActionRequest.current == nil
+        let identities = targets.map { PreviewWindowIdentity($0.window) }
+        return await WindowActionRequest.run(identities) { request in
+            defer { feedback?.finishRemaining(.cancelled) }
+            let admitted = targets.filter { request.contains(PreviewWindowIdentity($0.window)) }
+            let rejected = ownsRequest ? request.rejected : []
+            guard let centers = PreviewDragLayout.centers(for: admitted.map(\.originalFrame), at: pointer, within: screen.visibleFrame) else {
+                feedback?.finishRemaining(.failed)
+                return PreviewBatchResult(failed: admitted.map { PreviewWindowIdentity($0.window) } + rejected)
+            }
+            let centerByIdentity = Dictionary(uniqueKeysWithValues: zip(admitted, centers).map { (PreviewWindowIdentity($0.0.window), $0.1) })
+            var result = await performWindowGroupPlacement(admitted.map(\.window), destination: destination,
+                                                          raiseWindows: true,
+                                                          isRequestActive: isRequestActive, feedback: feedback)
+            { window, _, _ in
+                guard let center = centerByIdentity[PreviewWindowIdentity(window)] else { return .failed }
+                return await placeWindowCentered(window, at: center, on: screen, isRequestActive: isRequestActive) != nil ? .confirmed : .failed
+            }
+            result.failed += rejected
+            return result
+        } ?? PreviewBatchResult(failed: identities)
     }
 
     static func autoTileTargets(from windows: [WindowInfo]) -> [WindowInfo] {
@@ -1397,7 +1414,8 @@ extension WindowUtil {
 
     @MainActor
     private static func performWindowGroupPlacement(_ windows: [WindowInfo], destination: ManagedSpaceDestination,
-                                                    raiseWindows: Bool, isRequestActive: @escaping @MainActor () -> Bool, feedback: ActionFeedbackHandle? = nil,
+                                                    raiseWindows: Bool,
+                                                    isRequestActive: @escaping @MainActor () -> Bool, feedback: ActionFeedbackHandle? = nil,
                                                     place: (WindowInfo, Int, Int) async -> WindowFramePlacementResult) async -> PreviewBatchResult
     {
         defer { feedback?.finishRemaining(.cancelled) }
@@ -1762,6 +1780,27 @@ extension WindowUtil {
         return moveWindow(windowInfo, toManagedSpace: targetSpaceID)
     }
 
+    private static func waitForManagedSpaceMembership(_ windowID: CGWindowID, spaceID: CGSSpaceID,
+                                                      request: WindowActionRequest, identity: PreviewWindowIdentity) async -> Bool
+    {
+        for delay in [60_000_000, 140_000_000, 300_000_000, 600_000_000] as [UInt64] {
+            do {
+                try await Task.sleep(nanoseconds: delay)
+            } catch {
+                return false
+            }
+            guard !Task.isCancelled, request.contains(identity) else { return false }
+            if windowID.cgsSpaces().contains(spaceID) { return true }
+        }
+
+        DebugLogger.log(
+            "WindowUtil.moveWindowConfirmed",
+            details: "Move confirmation timed out for window \(windowID), Space \(spaceID)"
+        )
+        return false
+    }
+
+    @MainActor
     @discardableResult
     static func moveWindowConfirmed(
         _ windowInfo: WindowInfo,
@@ -1789,7 +1828,18 @@ extension WindowUtil {
         pendingManagedSpaceMoves.removeValue(forKey: key)
         managedSpaceMoveLock.unlock()
 
-        guard WindowSpaces.move(windowID: windowInfo.id, toManagedSpace: targetSpaceID) else {
+        let usesAppMove = WindowSpaces.requiresSpaceMoveConfirmation
+        let accepted = if usesAppMove {
+            if windowInfo.id.cgsSpaces().contains(targetSpaceID) { true }
+            else {
+                request.issueAppSpaceMove(pid: identity.pid, to: targetSpaceID) {
+                    requestAppSpaceMove(pid: identity.pid, to: targetSpaceID, request: request)
+                }
+            }
+        } else {
+            WindowSpaces.move(windowID: windowInfo.id, toManagedSpace: targetSpaceID)
+        }
+        guard accepted else {
             if parent == nil { request.finish() }
             Task { @MainActor in completion(false) }
             return nil
@@ -1802,32 +1852,18 @@ extension WindowUtil {
                 removePendingManagedSpaceMove(key: key, token: token)
             }
 
-            for delay in [60_000_000, 140_000_000, 300_000_000, 600_000_000] as [UInt64] {
-                do {
-                    try await Task.sleep(nanoseconds: delay)
-                } catch {
-                    feedback?.finish(PreviewWindowIdentity(windowInfo), .cancelled)
-                    return
-                }
-                guard !Task.isCancelled, request.contains(identity) else { feedback?.finish(PreviewWindowIdentity(windowInfo), .cancelled); return }
-
-                if windowInfo.id.cgsSpaces().contains(targetSpaceID) {
-                    guard !Task.isCancelled, request.contains(identity) else { feedback?.finish(PreviewWindowIdentity(windowInfo), .cancelled); return }
-                    updateCachedWindowState(windowInfo, spaceID: .some(Int(targetSpaceID)))
-                    scheduleCachedWindowMetadataReconciliation(
-                        pid: windowInfo.app.processIdentifier,
-                        windowID: windowInfo.id
-                    )
-                    await completion(true)
-                    return
+            let moved = await waitForManagedSpaceMembership(windowInfo.id, spaceID: targetSpaceID, request: request, identity: identity)
+            guard !Task.isCancelled, request.contains(identity) else {
+                feedback?.finish(identity, .cancelled)
+                return
+            }
+            if moved {
+                updateCachedWindowState(windowInfo, spaceID: .some(Int(targetSpaceID)))
+                if !usesAppMove {
+                    scheduleCachedWindowMetadataReconciliation(pid: identity.pid, windowID: windowInfo.id)
                 }
             }
-
-            DebugLogger.log(
-                "WindowUtil.moveWindowConfirmed",
-                details: "Move confirmation timed out for window \(windowInfo.id), Space \(targetSpaceID)"
-            )
-            await completion(false)
+            await completion(moved)
         }
         managedSpaceMoveLock.lock()
         pendingManagedSpaceMoves[key] = PendingWindowRefresh(token: token, task: task)
@@ -1867,7 +1903,8 @@ extension WindowUtil {
         }
         let key = "\(windowInfo.app.processIdentifier)-\(windowInfo.id)"
         pendingManagedSpaceFollows.removeValue(forKey: key)?.task.cancel()
-        guard WindowSpaces.validateMove(windowInfo, to: destination) == nil else {
+        let error = WindowSpaces.validateMove(windowInfo, to: destination)
+        guard error == nil || (WindowSpaces.requiresSpaceMoveConfirmation && error == .alreadyOnDestination) else {
             if parent == nil { request.finish() }
             feedback?.finish(PreviewWindowIdentity(windowInfo), .failed); completion?(false)
             return nil
@@ -1891,7 +1928,7 @@ extension WindowUtil {
             let topology = WindowSpaces.managedDisplays()
             let error = await WindowSpaces.validateMoveConfirmed(windowInfo, to: destination, in: topology)
             guard !cancelled, !Task.isCancelled, isRequestActive(), pendingManagedSpaceFollows[key]?.token == requestToken else { return }
-            guard error == nil else {
+            guard error == nil || (WindowSpaces.requiresSpaceMoveConfirmation && error == .alreadyOnDestination) else {
                 pendingManagedSpaceFollows.removeValue(forKey: key)
                 feedback?.finish(PreviewWindowIdentity(windowInfo), .failed); completion?(false)
                 return
@@ -2150,6 +2187,16 @@ extension WindowUtil {
         }
     }
 
+    private static func requestAppSpaceMove(pid: pid_t, to spaceID: CGSSpaceID, request: WindowActionRequest) -> Bool {
+        guard request.reserveApp(pid) else { return false }
+        let accepted = WindowSpaces.moveWindows(ofProcess: pid, toManagedSpace: spaceID)
+        // The system can leave pinned and fullscreen windows behind.
+        for window in readCachedWindows(for: pid) where !window.isWindowlessApp {
+            scheduleCachedWindowMetadataReconciliation(pid: pid, windowID: window.id)
+        }
+        return accepted
+    }
+
     @discardableResult
     static func moveAppWindowsToCurrentManagedSpace(for app: NSRunningApplication, mouseLocation: CGPoint = NSEvent.mouseLocation) -> Bool {
         guard let targetSpaceID = WindowSpaces.currentManagedSpaceID(mouseLocation: mouseLocation) else {
@@ -2168,12 +2215,7 @@ extension WindowUtil {
             let pid = app.processIdentifier
             let request = WindowActionOwnership.shared.begin([PreviewWindowIdentity(mostRecentWindow)], apps: [pid], replacingSingles: false)
             defer { request.finish() }
-            guard request.containsApp(pid) else { return false }
-            movedAnyWindow = WindowSpaces.moveWindows(ofProcess: pid, toManagedSpace: targetSpaceID)
-            // The system can leave pinned and fullscreen windows behind.
-            for window in appWindows {
-                scheduleCachedWindowMetadataReconciliation(pid: pid, windowID: window.id)
-            }
+            movedAnyWindow = requestAppSpaceMove(pid: pid, to: targetSpaceID, request: request)
         } else {
             for window in appWindows {
                 let moved = WindowSpaces.move(windowID: window.id, toManagedSpace: targetSpaceID)

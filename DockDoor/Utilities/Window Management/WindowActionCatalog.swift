@@ -35,6 +35,7 @@ final class WindowActionRequest: @unchecked Sendable {
     private let owner: WindowActionOwnership
     fileprivate let completion: Completion
     private let predecessors: [Completion]
+    @MainActor private var issuedAppSpaceMoves: [pid_t: (destination: CGSSpaceID, accepted: Bool)] = [:]
 
     fileprivate init(token: UUID, admitted: [PreviewWindowIdentity], rejected: [PreviewWindowIdentity], owner: WindowActionOwnership,
                      completion: Completion, predecessors: [Completion] = [])
@@ -50,6 +51,16 @@ final class WindowActionRequest: @unchecked Sendable {
     func contains(_ identity: PreviewWindowIdentity) -> Bool { owner.contains(identity, token: token) }
     func containsApp(_ pid: pid_t) -> Bool { owner.containsApp(pid, token: token) }
     func reserveApp(_ pid: pid_t) -> Bool { owner.reserveApp(pid, token: token) }
+    @MainActor
+    func issueAppSpaceMove(pid: pid_t, to destination: CGSSpaceID, issue: () -> Bool) -> Bool {
+        if let prior = issuedAppSpaceMoves[pid] {
+            return prior.destination == destination && prior.accepted
+        }
+        let accepted = issue()
+        issuedAppSpaceMoves[pid] = (destination, accepted)
+        return accepted
+    }
+
     var mayForeground: Bool { owner.mayForeground(token: token) }
     func finish(_ identity: PreviewWindowIdentity) { owner.finish(identity, token: token) }
     func finish() { owner.finish(token: token); completion.finish() }

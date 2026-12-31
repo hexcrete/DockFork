@@ -40,6 +40,7 @@ end
 source = <<~'SWIFT'
 import Foundation
 typealias pid_t = Int32
+typealias CGSSpaceID = UInt64
 struct ManagedSpaceDestination { let id: Int }
 enum WindowSpaces {
  static var requiresSpaceMoveConfirmation = false
@@ -448,10 +449,7 @@ WindowUtil.focusCalls=[];WindowUtil.revealCalls=[]
 let acceptedSpace=ActionFeedbackHandle()
 _ = await WindowUtil.performPreviewBatchAction(.bringToCurrentSpace,on:geometry,feedback:acceptedSpace)
 precondition(WindowUtil.spaceCalls==[300,301] && acceptedSpace.states.count==2 && acceptedSpace.states.values.allSatisfy {$0 == .requested},"Legacy Space request acceptance was reported as verified completion")
-WindowSpaces.requiresSpaceMoveConfirmation=true
-let refusedMove = await WindowUtil.performPreviewBatchAction(.bringToCurrentSpace,on:[normal])
-precondition(refusedMove.succeeded.isEmpty && refusedMove.failed == [PreviewWindowIdentity(normal)] && WindowUtil.spaceCalls==[300,301],"An unconfirmed individual Space move must fail without an app-wide fallback")
-WindowSpaces.requiresSpaceMoveConfirmation=false
+
 precondition(WindowUtil.revealCalls.isEmpty && WindowUtil.focusCalls.isEmpty,"Bring to Current Space must respect foreground Off")
 Defaults.foreground=true
 WindowUtil.focusCalls=[];WindowUtil.revealFailures=[300]
