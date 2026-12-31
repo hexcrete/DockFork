@@ -1649,3 +1649,9 @@ Coverage ends at 3b357456b84490e466b451204bce04a8c99d733f. The user verified the
 | [f6992bb6](https://github.com/hexcrete/DockFork/commit/f6992bb67b9b3ec42ab490d34e37464b6014bcd8) | Adapt native Control-click, Cmd+Tab handoff and collapsed-tab counting to DockFork. | Fix | 12 |
 
 Coverage ends at f6992bb67b9b3ec42ab490d34e37464b6014bcd8, the published 0.5.3 source. The release record is separate from this source commit.
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [95f45611](https://github.com/hexcrete/DockFork/commit/95f456118469dc7d9c61ae178e76f3866612acc8) | Record 0.5.3 publication and update the latest-release links. | Docs | 6 |
+
+Coverage extends through 95f456118469dc7d9c61ae178e76f3866612acc8. The next ledger update records the verified Dock hover recovery adaptation.

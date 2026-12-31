@@ -8,6 +8,12 @@ The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since publish
 
 The [0.5.3 release notes](RELEASE_BODY_0.5.3.md) distinguish changes from DockDoor from DockFork-specific adaptations. The [release record](RELEASE_NOTES_0.5.3.md) covers the published Apple Silicon package and its verification. The 0.5.2 showcase preset was reused unchanged.
 
+## Dock hover subscription recovery
+
+Adapted upstream `e5cedae95f` in isolation. DockFork marks the observer, list and Dock PID ready only inside the successful Accessibility registration callback. A missing list, failed observer creation or refused notification keeps setup eligible for the existing five-second health check. Healthy subscriptions add no new work. Dock rebuild detection, click matching and Dock visibility behavior are unchanged.
+
+The focused simulated failure check, hover and wake-recovery regressions, and diff checks passed. The signed Debug build relaunched, and the installed executables and source patch matched the build. The user verified normal Dock hover and recovery after restarting the Dock. Transient subscription refusal was exercised by simulation.
+
 ## Dock and Cmd+Tab follow-ups
 
 Three targeted adaptations from upstream after 1.42.7. Control-click opens the native Dock menu without triggering cycling, minimizing or hiding (057de09d). An explicitly assigned Control-click preview trigger still takes priority. Native Cmd+Tab and Cmd+Shift+Tab dismiss a Dock preview and pass through to macOS unless assigned to DockFork (15bd903b). A later dismissal cannot close a replacement switcher session.
