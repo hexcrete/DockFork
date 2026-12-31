@@ -24,3 +24,5 @@ The user tested the development build. The packaged app has not been launched or
 ## Publication
 
 Published the verified candidate without rebuilding. The annotated tag resolves to the exact packaged source. All ten GitHub asset digests matched their local files, and the draft notes matched the approved text before publication. GitHub lists 0.5.3 as the latest stable release. No earlier release assets were modified.
+
+The published notes were later updated to disclose that macOS 27.3.1 refused individual window moves. This was a notes-only edit. The packaged behavior, tag and assets were unchanged.

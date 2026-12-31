@@ -16,6 +16,9 @@ Includes DockDoor 1.42.6 and 1.42.7, plus three selected fixes from later upstre
 - Cmd+Tab search uses DockFork's shortcut conflict warnings. While typing in search, window actions and Space shortcuts do not intercept keystrokes.
 - The new controls toggle works independently of DockFork's existing dimming, window state indicators and Space numbers.
 - If a Dock icon could refer to more than one running copy of an app, DockFork requires a confirmed match before running a window or app action. A native Dock click can resolve the ambiguity.
-- On macOS 27.3 and later, **Bring to Current Space** reports a failure if the selected window cannot move on its own. Whole-app moves require an explicit app-wide action, such as **Bring App Windows to Current Space** in the Dock scroll settings.
+
+### Known issue on macOS 27.3 and later
+
+macOS can reject moves of individual windows between Spaces, including **Bring to Current Space** and moves from the Space-number indicator dropdown. Confirmed on macOS 27.3.1. DockFork 0.5.3 reports the failure and leaves the app's other windows in place. The explicit **Bring App Windows to Current Space** Dock scroll action remains available.
 
 See the [visual showcase](https://github.com/hexcrete/DockFork/blob/better_dd_merged/fork/showcase/README.md) for a tour of DockFork.
