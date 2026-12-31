@@ -1640,4 +1640,12 @@ Coverage includes the four documentation commits through 2882ac5dc0c03b2b9c46762
 |---|---|---|---:|
 | [3b357456](https://github.com/hexcrete/DockFork/commit/3b357456b84490e466b451204bce04a8c99d733f) | Integrate DockDoor 1.42.7 with scoped Space moves, confirmed Dock targets, Cmd+Tab search and independent preview controls. | Merge | 71 |
 
-Coverage ends at 3b357456b84490e466b451204bce04a8c99d733f. The user verified the three post-tag adaptations. Their commit will be recorded in the next ledger update.
+Coverage ends at 3b357456b84490e466b451204bce04a8c99d733f. The user verified the three post-tag adaptations.
+
+## DockFork 0.5.3 release
+
+| Commit | Purpose | Category | Changed files (first parent) |
+|---|---|---|---:|
+| [f6992bb6](https://github.com/hexcrete/DockFork/commit/f6992bb67b9b3ec42ab490d34e37464b6014bcd8) | Adapt native Control-click, Cmd+Tab handoff and collapsed-tab counting to DockFork. | Fix | 12 |
+
+Coverage ends at f6992bb67b9b3ec42ab490d34e37464b6014bcd8, the published 0.5.3 source. The release record is separate from this source commit.

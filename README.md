@@ -6,7 +6,7 @@ Based on **[DockDoor by ejbills](https://github.com/ejbills/DockDoor)**, with ad
 - **[Download the latest release](https://github.com/hexcrete/DockFork/releases/latest)**.
 - **[Installation and showcase settings](fork/packaging/INSTALL.md)**: setup, permissions and an optional preset to try the features together.
 
-**[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2)** is the latest stable release, with Dock cycling, Space movement and window-detection fixes.
+**[DockFork 0.5.3](https://github.com/hexcrete/DockFork/releases/tag/v0.5.3)** is the latest stable release, with Cmd+Tab search and Dock refinements from DockDoor.
 
 Apple Silicon packages are ad-hoc signed and not notarized. Updates are manual; replacing an ad-hoc build can require removing and re-adding system permissions. Follow the [installation guide](fork/packaging/INSTALL.md), and export a backup before importing the optional showcase preset.
 

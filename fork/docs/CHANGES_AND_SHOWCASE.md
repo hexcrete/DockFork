@@ -6,6 +6,8 @@ For current feature explanations, see [DockFork: Features and Improvements](../s
 
 The [0.5.2 release notes](RELEASE_BODY_0.5.2.md) summarize changes since published 0.5.1. See the [release record](RELEASE_NOTES_0.5.2.md) for the package and testing status.
 
+The [0.5.3 release notes](RELEASE_BODY_0.5.3.md) distinguish changes from DockDoor from DockFork-specific adaptations. The [release record](RELEASE_NOTES_0.5.3.md) covers the published Apple Silicon package and its verification. The 0.5.2 showcase preset was reused unchanged.
+
 ## Dock and Cmd+Tab follow-ups
 
 Three targeted adaptations from upstream after 1.42.7. Control-click opens the native Dock menu without triggering cycling, minimizing or hiding (057de09d). An explicitly assigned Control-click preview trigger still takes priority. Native Cmd+Tab and Cmd+Shift+Tab dismiss a Dock preview and pass through to macOS unless assigned to DockFork (15bd903b). A later dismissal cannot close a replacement switcher session.
@@ -1739,7 +1741,7 @@ Moved from the build guide during documentation cleanup. These are historical sn
 
 ## Stable Release 0.5.2
 
-[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2) is the latest stable release. The audited package was published without rebuilding. See the [release notes](RELEASE_BODY_0.5.2.md) and [release record and checksums](RELEASE_NOTES_0.5.2.md).
+[DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2) was published as a stable release. The audited package was published without rebuilding. See the [release notes](RELEASE_BODY_0.5.2.md) and [release record and checksums](RELEASE_NOTES_0.5.2.md).
 
 ## Stable Release 0.5.0
 

@@ -6,7 +6,7 @@ DockFork is a GPL-3.0 fork of [DockDoor](https://github.com/ejbills/DockDoor). A
 
 For downloads, permissions, updates and the optional settings preset, see [Installation and showcase settings](packaging/INSTALL.md). Explore the additions in [DockFork: Features and Improvements](showcase/README.md).
 
-The latest stable release is [DockFork 0.5.2](https://github.com/hexcrete/DockFork/releases/tag/v0.5.2). Its [release record](docs/RELEASE_NOTES_0.5.2.md) distinguishes artifact checks from installation and interaction testing. Older release notes remain with their [published releases](https://github.com/hexcrete/DockFork/releases).
+The latest stable release is [DockFork 0.5.3](https://github.com/hexcrete/DockFork/releases/tag/v0.5.3). Its [release record](docs/RELEASE_NOTES_0.5.3.md) distinguishes artifact checks from installation and interaction testing. Older release notes remain with their [published releases](https://github.com/hexcrete/DockFork/releases).
 
 ## Developer Records
 
@@ -53,7 +53,7 @@ The development snapshot includes tracked source changes but excludes untracked 
 
 ### Fork and Upstream Versions
 
-`version.json` records DockFork **0.5.1**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829. The [0.5.2 release](docs/RELEASE_NOTES_0.5.2.md) uses the package script's version override; the published 0.5.1 package is unchanged. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
+`version.json` records DockFork **0.5.1**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829. The [0.5.3 release](docs/RELEASE_NOTES_0.5.3.md) uses the package script's version override without changing the recorded fork version. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
 
 After a future merge, fetch upstream tags and select the newest published stable release contained in the merged history. Never label an unmerged release as the base or infer it from Xcode's project version. Run `ruby fork/packaging/tests/version_metadata_test.rb`. Packaging validates ancestry/tag identity and embeds version/base metadata in the isolated app and BUILD-METADATA.json for Support > Updates.
 
@@ -80,7 +80,7 @@ See [installation and signing limitations](packaging/INSTALL.md). Ad-hoc signing
 
 ## Optional Showcase Preset
 
-[DockFork-Showcase.json](presets/DockFork-Showcase.json) is the sanitized December 11 export prepared for the 0.5.2 release. Compared with 0.5.1, only the Dock and Cmd+Tab app-name styles changed from Shadowed to Default. It has 271 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
+[DockFork-Showcase.json](presets/DockFork-Showcase.json) is the sanitized December 11 export prepared for 0.5.2 and reused unchanged in 0.5.3. Compared with 0.5.1, only the Dock and Cmd+Tab app-name styles changed from Shadowed to Default. It has 271 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
 
 Import is optional and replaces settings: export a backup first. The original export and the presets attached to published releases are unchanged. No import or installation validation is implied.
 
