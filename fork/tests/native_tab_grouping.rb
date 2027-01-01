@@ -143,6 +143,7 @@ func CGSCopySpacesForWindows(_ connection: UInt32, _ mask: UInt64, _ windows: CF
 }
 func SLSWindowIsOrderedIn(_ id: UInt32) -> Bool? { Server.reads += 1; return Server.ordered }
 func isNoninteractiveUntitledDialog(_ el: AXUIElement) -> Bool { false }
+func isTransientUntitledDialog(_ el: AXUIElement) -> Bool { false }
 SWIFT
 space_source = File.read("#{root}/DockDoor/Extensions/CoreGraphics/CGWindowID.swift")
 fixture += "\nextension UInt32 {\n" + swift_function(space_source, '    func cgsSpaces()') + "\n" + swift_function(space_source, '    func cgsSpacesIfAvailable()') + "\n}\n"

@@ -1663,5 +1663,6 @@ Coverage extends through 95f456118469dc7d9c61ae178e76f3866612acc8. The next ledg
 | [fc807199](https://github.com/hexcrete/DockFork/commit/fc8071999d2edcf7f7889b24a5209d31da9eb44f) | Share the temporary macOS 27.3 app-wide move workaround across Space commands. | Fix | 11 |
 | [071f7894](https://github.com/hexcrete/DockFork/commit/071f7894b71860a0fcd35e3e5dbd4b68e47857f9) | Merge DockDoor through 68e8202f, integrating click-to-preview, live settings, Compact list sizing and Stage Manager support. | Merge | 96 |
 | [c6f9decc](https://github.com/hexcrete/DockFork/commit/c6f9decc4e8aee2a458a970bd8c369e02441b9ed) | Optionally hold the Compact Mode threshold count until reopening, changing apps or changing Space filters. | Feature | 15 |
+| [d4f8775f](https://github.com/hexcrete/DockFork/commit/d4f8775f082ffbb64eba5484582769c05aa7e029) | Use the measured row height for small Dock and Cmd+Tab placeholders under Dynamic Image Sizing. | Fix | 7 |
 
-Coverage extends through c6f9decc4e8aee2a458a970bd8c369e02441b9ed. Record the placeholder alignment fix after it has a commit.
+Coverage extends through d4f8775f082ffbb64eba5484582769c05aa7e029. Record the Writing Tools exclusion after it has a commit.

@@ -388,7 +388,7 @@ class WindowManipulationObservers {
                     .subtracting(existingWindowIDs)
                 if !discoveredWindowIDs.isEmpty {
                     axObserverWorkQueue.asyncAfter(deadline: .now() + 0.25) {
-                        WindowUtil.removeNoninteractiveUntitledDialogs(
+                        WindowUtil.removeTransientUntitledDialogs(
                             for: app,
                             candidateWindowIDs: discoveredWindowIDs
                         )

@@ -117,6 +117,7 @@ Ledger entries record exact hashes/category/purpose/file counts once each, throu
 | Resting fade and native mouse targeting | `preview_focus_fade.rb` uses a disposable panel; no working windows or pointer movement |
 | Popup execution, styling or lifetime | `action_feedback.rb` |
 | Cmd+Tab app actions, Quit or scripting | `cmd_tab_close.rb`, `quit_actions.rb`, `script_actions.rb` |
+| Writing Tools overlay detection | `writing_tools_discovery.rb` |
 | Title-bar hit classification or Wine discovery | `window_gesture_zones.rb`, `wine_discovery.rb` |
 | Pinned Settings examples, sample hover, checkbox presentation or isolation | `settings_mock_preview.rb`, `settings_merge.rb`, `upstream_integration.rb`; `preview_idle.rb`, `preview_publications.rb`, `selection_ranges.rb` for shared boundaries |
 | Curated preset changes | `showcase_preset.rb` |

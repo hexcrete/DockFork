@@ -22,7 +22,7 @@ struct WindowCandidateAttributes {
     let size: CGSize?
     let position: CGPoint?
     let hasCloseButton: Bool
-    let isRemoteHostedSystemDialog: Bool
+    let isSystemOverlay: Bool
 
     init(axWindow: AXUIElement, hasCloseButton: Bool? = nil) {
         title = try? axWindow.title()
@@ -31,14 +31,31 @@ struct WindowCandidateAttributes {
         size = try? axWindow.size()
         position = try? axWindow.position()
         self.hasCloseButton = hasCloseButton ?? (axWindow.resolvedCloseButton() != nil)
-        isRemoteHostedSystemDialog = subrole == kAXDialogSubrole && !self.hasCloseButton && Self.hostsRemoteSystemContent(axWindow, title: title)
+        if subrole == kAXDialogSubrole, !self.hasCloseButton, title?.isEmpty ?? true,
+           let children = try? axWindow.children()
+        {
+            isSystemOverlay = children.contains { (try? $0.subrole()) == "AXHostingView" } ||
+                Self.isWritingToolsOverlay(children, size: size)
+        } else {
+            isSystemOverlay = false
+        }
     }
 
-    private static func hostsRemoteSystemContent(_ axWindow: AXUIElement, title: String?) -> Bool {
-        guard title?.isEmpty ?? true,
-              let children = try? axWindow.children()
+    // AppKit exposes the selection affordance as a dialog owned by the editing app.
+    static func isWritingToolsOverlay(_ children: [AXUIElement], size: CGSize?) -> Bool {
+        guard children.count == 2, let size, size.width > 0, size.height > 0,
+              size.width <= AXMinWindowSize.width, size.height <= AXMinWindowSize.height
         else { return false }
-        return children.contains { (try? $0.subrole()) == "AXHostingView" }
+
+        let image: AXUIElement
+        switch (try? children[0].role(), try? children[1].role()) {
+        case (kAXButtonRole, kAXImageRole): image = children[1]
+        case (kAXImageRole, kAXButtonRole): image = children[0]
+        default: return false
+        }
+        guard let label = try? image.attribute(kAXDescriptionAttribute, String.self) else { return false }
+        return label == "Writing Tools" || label == Bundle(for: NSApplication.self)
+            .localizedString(forKey: "Writing Tools", value: nil, table: "WritingTools")
     }
 }
 
@@ -239,7 +256,7 @@ enum WindowCandidateDiscriminator {
             return "live capture control proxy"
         }
         guard hasUsableGeometry(attributes) else { return "unusable geometry" }
-        guard !attributes.isRemoteHostedSystemDialog else { return "remote-hosted system dialog" }
+        guard !attributes.isSystemOverlay else { return "system overlay" }
 
         let specialApp = books(app) ||
             keynote(app) ||
@@ -631,7 +648,7 @@ struct WindowGeometryAliases {
     }
 }
 
-func isNoninteractiveUntitledDialog(_ axWindow: AXUIElement) -> Bool {
+func isTransientUntitledDialog(_ axWindow: AXUIElement) -> Bool {
     guard (try? axWindow.subrole()) == kAXDialogSubrole,
           let title = try? axWindow.title(),
           title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -643,11 +660,11 @@ func isNoninteractiveUntitledDialog(_ axWindow: AXUIElement) -> Bool {
           (try? axWindow.attribute(kAXModalAttribute, Bool.self)) == false,
           (try? axWindow.isMinimized()) != true,
           (try? axWindow.isFullscreen()) != true,
-          let children = try? axWindow.children(),
-          children.isEmpty
+          let children = try? axWindow.children()
     else { return false }
 
-    return true
+    if children.isEmpty { return true }
+    return children.count == 2 && WindowCandidateAttributes.isWritingToolsOverlay(children, size: try? axWindow.size())
 }
 
 /// Stage Manager keeps strip windows open but lists them at thumbnail size, and off-screen once the strip is full.
@@ -1393,7 +1410,7 @@ func shouldAcceptWindow(axWindow: AXUIElement,
         return false
     }
 
-    if isNoninteractiveUntitledDialog(axWindow) { return false }
+    if isTransientUntitledDialog(axWindow) { return false }
 
     let isOnActiveSpace = !windowSpaces.isEmpty && !windowSpaces.isDisjoint(with: activeSpaceIDs)
     let isGhostWindow = !isOnscreen && isOnActiveSpace && !axIsMinimized && !axIsFullscreen && !app.isHidden

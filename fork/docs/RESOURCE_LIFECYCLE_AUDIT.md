@@ -1,5 +1,7 @@
 # Optional-Feature Resource Audit
 
+Writing Tools detection reuses the children already inspected for untitled dialogs without Close controls. Only small two-child candidates need role checks, and only button/image pairs need the image label. Cache cleanup reuses the existing validation and delayed recheck, with no new observer, polling, capture or timer.
+
 Small standalone Dock and Cmd+Tab placeholders reuse the panel fitting measurement already taken during opening and resizing. The dynamic sizing path skips its thumbnail estimate for these rows. No extra layout pass, screenshot, window discovery, observer or timer.
 
 The optional Compact Mode layout lock stores a presentation target and opening count on the preview coordinator, not window references. A new app, mode or effective Space filter replaces the target using the already resolved rows before text search; dismissal, folder previews and standalone widgets clear it. No new discovery, event observers, timers or captures.

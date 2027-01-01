@@ -3170,7 +3170,7 @@ extension WindowUtil {
         await refreshFallbackOrMissingWindowImages(for: app.processIdentifier)
     }
 
-    static func removeNoninteractiveUntitledDialogs(
+    static func removeTransientUntitledDialogs(
         for app: NSRunningApplication,
         candidateWindowIDs: Set<CGWindowID>
     ) {
@@ -3181,7 +3181,7 @@ extension WindowUtil {
             candidateWindowIDs.contains($0.id) && $0.scWindow == nil
         }
 
-        for window in candidates where isNoninteractiveUntitledDialog(window.axElement) {
+        for window in candidates where isTransientUntitledDialog(window.axElement) {
             desktopSpaceWindowCacheManager.removeFromCache(pid: pid, windowId: window.id)
         }
     }
@@ -3403,6 +3403,7 @@ extension WindowUtil {
         let hiddenState = displayApp.isHidden
         let fullscreenState = try? windowRef.isFullscreen()
         let attributes = WindowCandidateAttributes(axWindow: windowRef, hasCloseButton: closeButton != nil)
+        guard !attributes.isSystemOverlay else { return }
         let shouldWindowBeCaptured = (window.windowLayer == 0 && (closeButton != nil || minimizeButton != nil)) ||
             WindowCandidateDiscriminator.isActualWindow(
                 app: displayApp,

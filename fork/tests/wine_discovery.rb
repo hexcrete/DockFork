@@ -27,7 +27,7 @@ import Cocoa
 struct WindowCandidateAttributes {
  var title: String? = "Game", role: String? = kAXWindowRole, subrole: String? = "AXUnknown"
  var size: CGSize? = CGSize(width:1512,height:982), position: CGPoint? = .zero
- var hasCloseButton = false, isRemoteHostedSystemDialog = false
+ var hasCloseButton = false, isSystemOverlay = false
 }
 enum Key { case disableMinWindowSizeFilter, enableLivePreview }
 enum Defaults { static subscript(_ key: Key) -> Bool { false } }

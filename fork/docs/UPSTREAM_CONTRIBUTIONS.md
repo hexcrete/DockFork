@@ -1,5 +1,7 @@
 ## Post-1.42.7 integration
 
+The Writing Tools exclusion extends upstream's hosted-dialog check. Preserve shared AX and ScreenCaptureKit rejection and the existing delayed cache cleanup. Match system control metadata, not host names or private document content.
+
 **Keep preview layout while open** is a separate fork option, not part of upstream's Compact list sizing. Keep the opening-count decision, panel sizing, row rendering, keyboard navigation and session cleanup together if extracting it. The Space-filter adjustment depends on the fork’s Spaces Bar.
 
 Click-to-preview, live settings, Stage Manager support and Compact list options come from upstream through 68e8202f. The fork-specific work connects them to cycling, configured shortcuts, checked selections, Spaces filtering and Quick Switch. Do not propose upstream's own features back as fork additions.

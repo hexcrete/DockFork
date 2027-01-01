@@ -1,5 +1,11 @@
 # DockFork Internal Development History
 
+## Writing Tools selection popup
+
+DockFork filters the small macOS Writing Tools selection control rather than showing it as a window of the editing app. The check is independent of the app, preserves the small-window preference and does not disable Writing Tools. It expects an untitled dialog without a Close button, one button and one image labeled Writing Tools in English or the current AppKit localization.
+
+The production matcher identified a live 53 × 48-point Notes popup. While macOS still listed both windows, the rebuilt app listed only one Notes window. The signed development build launched on retry; the running path, binaries and source snapshot matched. Simulated Notes, Safari and generic editor checks covered the two child orders, unrelated dialogs, normal windows and cache cleanup. Wine and native-tab regression checks passed. The user reported the fix working. Only Notes was independently verified live; other AppKit languages were not tested.
+
 ## Small placeholder alignment
 
 With Dynamic Image Sizing enabled, Dock and Cmd+Tab used to reserve a full thumbnail for an app with no windows even when Show full size placeholders was off. The panel now sizes a standalone placeholder to the measured row using the same mode preference as the card. Embedded widgets, real windows and full-size placeholders keep their existing sizing.
