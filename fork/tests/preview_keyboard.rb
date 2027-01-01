@@ -598,7 +598,14 @@ abort 'Changing scope must not reapply the startup highlight policy' if block(ke
 
 ownership_source = <<~'SWIFT'
 import Foundation
-enum Key {case selectWindowOnPersistentSwitcherSwipe, useClassicWindowOrdering, startPersistentSwitcherUnhighlighted, preventSwitcherHide, instantWindowSwitcher, focusSearchOnWindowSwitcherOpen}
+enum Key {case selectWindowOnPersistentSwitcherSwipe, useClassicWindowOrdering, startPersistentSwitcherUnhighlighted, preventSwitcherHide, focusSearchOnWindowSwitcherOpen}
+enum NSEvent { static let mouseLocation = CGPoint(x: 0, y: 0) }
+enum DelayKey { case windowSwitcherOpenDelay }
+extension Defaults {
+ enum Keys {static let windowSwitcherOpenDelay = (defaultValue: CGFloat(0.1), name: "delay")}
+ static var delay: CGFloat = 0.1
+ static subscript(_ key:DelayKey) -> CGFloat { delay }
+}
 enum Defaults {
  static var takeover = true, noHighlight = false, keepOpen = false, focusSearch = false
  static subscript(_ key:Key)->Bool {
@@ -623,6 +630,7 @@ final class PreviewStateCoordinator {
 }
 final class SharedPreviewWindowCoordinator {
  let windowSwitcherCoordinator = PreviewStateCoordinator()
+ var isVisible = true
  var searchUnfocused = 0
  func unfocusSearchWindow() {searchUnfocused += 1}
 }
@@ -630,6 +638,7 @@ SWIFT
 ownership_source += block(keybinds,'enum WindowSwitcherLaunchSource:')+"\n"+block(keybinds,'enum TrackpadSwipeReleasePolicy {')+"\n"
 ownership_source += <<~'SWIFT'
 @MainActor final class SwitchingProbe {
+ var uiRenderingTask:Task<Void,Never>?
  var isProcessingSwitcher = false, currentSessionId = UUID(), activeLaunchSource: WindowSwitcherLaunchSource? = .keyboard
  var trackpadSessionId: UUID?, trackpadTookOverKeepOpenSession = false
  var spaceRequests: [PreviewStateCoordinator.SpaceNavigationRequest] = [], initializations = 0
@@ -669,6 +678,10 @@ ownership_source += <<~'SWIFT'
     Defaults.keepOpen = keepOpen
     for focusSearch in [false, true] {
      Defaults.focusSearch = focusSearch
+     Defaults.delay = 0.65
+     precondition(WindowSwitcherLaunchSource.keyboard.openDelay == 0.65 && WindowSwitcherLaunchSource.trackpad.openDelay == 0.65 && WindowSwitcherLaunchSource.persistent.openDelay == 0)
+     Defaults.delay = .nan
+     precondition(WindowSwitcherLaunchSource.keyboard.openDelay == 0.1)
      for launch in [WindowSwitcherLaunchSource.keyboard, .trackpad, .persistent] {
       _ = await state.handleWindowSwitching(previewCoordinator:panel,isModifierPressed:true,isBackwardPressed:false,launchSource:launch)
       precondition(state.unfocusedStarts.last == (enabled && (keepOpen || launch == .persistent)))
@@ -897,7 +910,10 @@ panel = File.read("#{root}/DockDoor/Views/Hover Window/Shared Components/SharedP
 click = block(dock, '            if type == .leftMouseDown, !event.flags.contains(.maskControl) {')
 callback = block(dock,'    private func eventTapCallback(')
 abort 'Explicit preview triggers must take priority and native clicks must retain cleanup' unless callback.index('if handleDockPreviewActivation(') < callback.index(click) && callback.index(click) < callback.rindex('prepareForNativeDockClick()')
-abort 'Cycle, Shift and ordinary click actions must all respect Control-click' unless %w[handleShiftClickNewWindow cycleClicks?.begin handleDockClick].all? { |name| click.include?(name) }
+preview_click = callback.index('clickShouldShowPreviews(event:')
+abort 'Click preview must precede cycle and app actions' unless preview_click && preview_click < callback.index(click)
+abort 'Click preview must leave modified and empty clicks to existing routing' unless block(dock, '    private func clickShouldShowPreviews(').then { |body| body.include?('modifierFlagsExactlyMatch(event.flags, [])') && body.include?('!Self.previewableWindows(') }
+abort 'Cycle, Shift and ordinary click actions must all respect Control-click' unless %w[handleShiftClickNewWindow clickTracker?.begin handleDockClick].all? { |name| click.include?(name) }
 handoff = block(handler, '            if keyCode == Int64(kVK_Tab), flags.contains(.maskCommand), !shouldRouteCmdTabToWindowSwitcher,')
 abort 'Native Cmd+Tab must reach macOS before ordinary preview navigation' unless handler.index(handoff) < handler.index('let (shouldConsume, actionTask) = determineActionForKeyDown(')
 handoff_source = <<~'SWIFT'
@@ -994,7 +1010,7 @@ print("PASS Dock cycle: stable order despite delayed focus, rapid clicks, wrap, 
 SWIFT
 activation = block(dock, '    private func activateNextWindow(')
 abort 'Dock cycle must use collapsed representatives' unless activation.include?('WindowUtil.collapseNativeTabsIfNeeded(windows)')
-cycle_press = dock[dock.index('cycleClicks?.begin(app: app, event: event)')...dock.index('let shouldIntercept = handleDockClick(app: app)')]
+cycle_press = dock[dock.index('clickTracker?.begin(app: app, event: event)')...dock.index('let shouldIntercept = handleDockClick(app: app)')]
 abort 'Cycling must not release Dock reveal while preserving previews' unless cycle_press.include?("if !previewCoordinator.canPreserveDockPreviewsForWindowCycle(of: app.processIdentifier) {\n                            previewCoordinator.releaseDockReveal()")
 abort 'A single collapsed window must retain the ordinary activation/keep-open path' unless activation.include?('guard !windowsByRecentUse.isEmpty else')
 Dir.mktmpdir('dockfork-cycle-') do |dir|

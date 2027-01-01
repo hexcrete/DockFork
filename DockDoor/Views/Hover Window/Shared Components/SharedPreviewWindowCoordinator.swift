@@ -538,7 +538,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
     }
 
     private func setupWindow() {
-        level = Defaults[.raisedWindowLevel] ? .statusBar : .floating
+        applyWindowLevel()
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -547,6 +547,10 @@ final class SharedPreviewWindowCoordinator: NSPanel {
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         animationBehavior = .none
+    }
+
+    func applyWindowLevel() {
+        level = Defaults[.raisedWindowLevel] ? .statusBar : .floating
     }
 
     var highlightedSpaceID: CGSSpaceID? {
@@ -2435,7 +2439,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
         if !extendsRange { coordinator.endSelectionRange() }
 
         coordinator.hasMovedSinceOpen = false
-        coordinator.initialHoverLocation = nil
+        coordinator.initialHoverLocation = NSEvent.mouseLocation
 
         let threshold = if coordinator.windowSwitcherActive {
             Defaults[.windowSwitcherCompactThreshold]

@@ -96,7 +96,7 @@ struct WindowPreviewCompact: View, Equatable {
 
     private var windowTitle: String? {
         let title = windowInfo.windowName ?? ""
-        if title.isEmpty || title == appName {
+        if title.allSatisfy(\.isWhitespace) || title == appName {
             return nil
         }
         return title
@@ -203,6 +203,7 @@ struct WindowPreviewCompact: View, Equatable {
             controlsVisible: hasVisibleTrafficLightButtons,
             animationDuration: appearance.trafficLightTransitionDuration, animationsEnabled: appearance.showAnimations
         ) { stage, isMeasuring in compactRow(stage, appIcon: appIcon, isMeasuring: isMeasuring) }
+            .padding(.leading, appearance.compactModeHideAppIcons ? 10 : 0)
             .padding(.vertical, CompactPreviewCardLayout.verticalPadding)
             .frame(width: rowWidth, height: appearance.compactRowHeight(hasWindowStateIndicator: hasWindowStateIndicator), alignment: .leading)
             .clipShape(CompactRowContentClip(trailingOverflow: max(0, -controlsTrailingInset)))
@@ -301,54 +302,63 @@ struct WindowPreviewCompact: View, Equatable {
             0
         }
 
+        let hasCheckbox = appearance.enableMultiWindowSelection && (!windowInfo.isWindowlessApp || appearance.enableWindowlessAppSelection) &&
+            (appearance.showUncheckedSelectionCheckboxes || isChecked || selectionInteraction?.isDragOrigin == true)
         HStack(spacing: CompactPreviewCardLayout.spacing) {
-            PreviewAppIcon(
-                icon: appIcon,
-                bundleURL: windowInfo.app.bundleURL,
-                size: appearance.compactModeItemSize.iconSize,
-                showBadge: !isMeasuring && windowSwitcherActive && appearance.showCompactAppIconBadges,
-                badgeScale: appearance.appIconBadgeScale,
-                mockPreviewActive: mockPreviewActive
-            )
-            .allowsHitTesting(false)
-            .overlay {
-                if stage == .combined {
-                    overflowButton(stage, circular: true)
-                } else if appearance.enableMultiWindowSelection, !windowInfo.isWindowlessApp || appearance.enableWindowlessAppSelection,
-                          appearance.showUncheckedSelectionCheckboxes || isChecked || selectionInteraction?.isDragOrigin == true
-                {
-                    PreviewSelectionCheckbox(
-                        isChecked: isChecked,
-                        isVisible: selectionInteraction?.isDragOrigin == true || appearance.selectionCheckboxVisibility.showsCheckbox(
-                            checked: isChecked,
-                            previewHovered: isSelected || isHovering,
-                            titleHovered: isHoveringIcon,
-                            titleAvailable: appearance.showAppHeader,
-                            compact: true
-                        ),
-                        color: appearance.activeAppIndicatorColor,
-                        diameter: PreviewSelectionCheckbox.iconDiameter(for: appearance.compactModeItemSize.iconSize),
-                        backgroundAppearance: backgroundAppearance,
-                        animationsEnabled: appearance.showAnimations,
-                        interaction: isMeasuring ? nil : selectionInteraction,
-                        toggle: { handleWindowAction(.toggleWindowSelection) }
-                    )
-                }
-            }
-
-            .if(!isMeasuring && appearance.enableMultiWindowSelection && appearance.showUncheckedSelectionCheckboxes &&
-                appearance.selectionCheckboxVisibility == .titleHover && (!windowInfo.isWindowlessApp || appearance.enableWindowlessAppSelection))
-            { view in
-                view.onContinuousHover { phase in
-                    let hovering: Bool = switch phase {
-                    case .active:
-                        mockPreviewActive || SharedPreviewWindowCoordinator.activeInstance?.windowSwitcherCoordinator.registerMouseMovementSinceOpen() == true
-                    case .ended:
-                        false
+            if !appearance.compactModeHideAppIcons || hasCheckbox || stage == .combined {
+                Group {
+                    if appearance.compactModeHideAppIcons {
+                        Color.clear
+                            .frame(width: PreviewSelectionCheckbox.iconDiameter(for: appearance.compactModeItemSize.iconSize), height: appearance.compactModeItemSize.iconSize)
+                    } else {
+                        PreviewAppIcon(
+                            icon: appIcon,
+                            bundleURL: windowInfo.app.bundleURL,
+                            size: appearance.compactModeItemSize.iconSize,
+                            showBadge: !isMeasuring && windowSwitcherActive && appearance.showCompactAppIconBadges,
+                            badgeScale: appearance.appIconBadgeScale,
+                            mockPreviewActive: mockPreviewActive
+                        )
                     }
-                    if isHoveringIcon != hovering { isHoveringIcon = hovering }
                 }
-                .onDisappear { isHoveringIcon = false }
+                .allowsHitTesting(false)
+                .overlay {
+                    if stage == .combined {
+                        overflowButton(stage, circular: true)
+                    } else if hasCheckbox {
+                        PreviewSelectionCheckbox(
+                            isChecked: isChecked,
+                            isVisible: selectionInteraction?.isDragOrigin == true || appearance.selectionCheckboxVisibility.showsCheckbox(
+                                checked: isChecked,
+                                previewHovered: isSelected || isHovering,
+                                titleHovered: isHoveringIcon,
+                                titleAvailable: appearance.showAppHeader,
+                                compact: true
+                            ),
+                            color: appearance.activeAppIndicatorColor,
+                            diameter: PreviewSelectionCheckbox.iconDiameter(for: appearance.compactModeItemSize.iconSize),
+                            backgroundAppearance: backgroundAppearance,
+                            animationsEnabled: appearance.showAnimations,
+                            interaction: isMeasuring ? nil : selectionInteraction,
+                            toggle: { handleWindowAction(.toggleWindowSelection) }
+                        )
+                    }
+                }
+
+                .if(!isMeasuring && appearance.enableMultiWindowSelection && appearance.showUncheckedSelectionCheckboxes &&
+                    appearance.selectionCheckboxVisibility == .titleHover && (!windowInfo.isWindowlessApp || appearance.enableWindowlessAppSelection))
+                { view in
+                    view.onContinuousHover { phase in
+                        let hovering: Bool = switch phase {
+                        case .active:
+                            mockPreviewActive || SharedPreviewWindowCoordinator.activeInstance?.windowSwitcherCoordinator.registerMouseMovementSinceOpen() == true
+                        case .ended:
+                            false
+                        }
+                        if isHoveringIcon != hovering { isHoveringIcon = hovering }
+                    }
+                    .onDisappear { isHoveringIcon = false }
+                }
             }
 
             HStack(spacing: 0) {

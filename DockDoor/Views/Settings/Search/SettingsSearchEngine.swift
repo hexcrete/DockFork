@@ -80,8 +80,16 @@ final class SettingsSearchEngine: ObservableObject {
         results = scored
     }
 
+    private var clickOpensPreviews: Bool {
+        Defaults[.enableDockPreviews] && Defaults[.dockPreviewActivationMode] == .click
+    }
+
     private func isAvailable(_ item: SettingsSearchItem) -> Bool {
         switch item.id {
+        case "dockPreviews.hideOnClick":
+            !clickOpensPreviews
+        case "dockPreviews.keepOpenWhenCycling":
+            Defaults[.enableDockPreviews] && !clickOpensPreviews && Defaults[.shouldHideOnDockItemClick] && Defaults[.dockClickAction] == .cycleWindows
         case "widgets.folderSort", "widgets.folderSortDirection", "widgets.folderRememberSort", "widgets.folderHiddenFiles":
             Defaults[.enableFolderWidget]
         default:

@@ -158,6 +158,10 @@ final class TrackpadSwipeTrigger {
         setupEventTap()
     }
 
+    func stop() {
+        removeEventTap()
+    }
+
     private static let eventCallback: CGEventTapCallBack = { _, type, event, refcon in
         guard let refcon else { return Unmanaged.passUnretained(event) }
         let trigger = Unmanaged<TrackpadSwipeTrigger>.fromOpaque(refcon).takeUnretainedValue()

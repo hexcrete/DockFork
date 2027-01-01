@@ -144,7 +144,7 @@ struct MainSettingsView: View {
                 Defaults[.openWindowSwitcherFromMenuBarIcon] = Defaults.Keys.openWindowSwitcherFromMenuBarIcon.defaultValue
                 Defaults[.menuBarIconWindowSwitcherClick] = Defaults.Keys.menuBarIconWindowSwitcherClick.defaultValue
                 Defaults[.enableWindowSwitcher] = Defaults.Keys.enableWindowSwitcher.defaultValue
-                Defaults[.instantWindowSwitcher] = Defaults.Keys.instantWindowSwitcher.defaultValue
+                Defaults[.windowSwitcherOpenDelay] = Defaults.Keys.windowSwitcherOpenDelay.defaultValue
                 Defaults[.includeHiddenWindowsInSwitcher] = Defaults.Keys.includeHiddenWindowsInSwitcher.defaultValue
                 Defaults[.includeHiddenWindowsInDockPreview] = Defaults.Keys.includeHiddenWindowsInDockPreview.defaultValue
                 Defaults[.includeHiddenWindowsInCmdTab] = Defaults.Keys.includeHiddenWindowsInCmdTab.defaultValue
@@ -162,7 +162,9 @@ struct MainSettingsView: View {
                 Defaults[.startPersistentSwitcherUnhighlighted] = Defaults.Keys.startPersistentSwitcherUnhighlighted.defaultValue
                 Defaults[.startOnLastWindowWhenOpeningBackward] = Defaults.Keys.startOnLastWindowWhenOpeningBackward.defaultValue
                 Defaults[.limitSwitcherToFrontmostApp] = Defaults.Keys.limitSwitcherToFrontmostApp.defaultValue
+                Defaults[.excludeFrontmostAppFromSwitcher] = Defaults.Keys.excludeFrontmostAppFromSwitcher.defaultValue
                 Defaults[.fullscreenAppBlacklist] = Defaults.Keys.fullscreenAppBlacklist.defaultValue
+                Defaults[.blacklistAppliesOutsideFullscreen] = Defaults.Keys.blacklistAppliesOutsideFullscreen.defaultValue
 
                 Defaults[.UserKeybind] = Defaults.Keys.UserKeybind.defaultValue
                 Defaults[.requireShiftTabToGoBack] = Defaults.Keys.requireShiftTabToGoBack.defaultValue
@@ -187,6 +189,8 @@ struct MainSettingsView: View {
                 Defaults.reset(.strictTitleBarGestureDetection)
                 Defaults.reset(.showControlsOnMinimizedHidden)
                 Defaults.reset(.centerOutOfViewSelections)
+                Defaults.reset(.compactModeWidth, .compactModeRowSpacing, .compactModeHideAppIcons, .switcherShowAppName)
+                Defaults.reset(.enableDockPreviewDragging, .dockPreviewMouseFollowsFocusMode)
                 Defaults.reset(.dockPreviewSpaceNumberIndicatorPlacement, .switcherSpaceNumberIndicatorPlacement, .cmdTabSpaceNumberIndicatorPlacement)
                 Defaults[.movingResizingPostActionBehavior] = Defaults.Keys.movingResizingPostActionBehavior.defaultValue
                 Defaults[.hidingPostActionBehavior] = Defaults.Keys.hidingPostActionBehavior.defaultValue
@@ -237,12 +241,13 @@ struct MainSettingsView: View {
                 Defaults[.lockedDockScreenIdentifier] = Defaults.Keys.lockedDockScreenIdentifier.defaultValue
                 Defaults[.dockLockOverrideModifier] = Defaults.Keys.dockLockOverrideModifier.defaultValue
                 Defaults[.filteredCalendarIdentifiers] = Defaults.Keys.filteredCalendarIdentifiers.defaultValue
+                Defaults[.calendarEventRange] = Defaults.Keys.calendarEventRange.defaultValue
                 Defaults[.groupAppInstancesInDock] = Defaults.Keys.groupAppInstancesInDock.defaultValue
 
                 Defaults[.disableImagePreview] = Defaults.Keys.disableImagePreview.defaultValue
                 Defaults[.enableHoverActionsInCompactMode] = Defaults.Keys.enableHoverActionsInCompactMode.defaultValue
 
-                askUserToRestartApplication()
+                applySettings()
             }
         }
     }

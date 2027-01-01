@@ -32,12 +32,13 @@ final class NSScreen {
 }
 enum DockObserver {static func getMousePosition()->CGPoint{.zero}}
 enum DockPosition {case bottom}
-enum SwitcherInvocationMode:CaseIterable {case allWindows,currentSpaceOnly,currentMonitorOnly,currentMonitorCurrentSpace,activeAppOnly,activeAppCurrentSpace}
+enum SwitcherInvocationMode:CaseIterable {case allWindows,currentSpaceOnly,currentMonitorOnly,currentMonitorCurrentSpace,activeAppOnly,activeAppCurrentSpace,otherAppsOnly,minimizedOrHiddenOnly,globalAllWindows}
 enum WindowPreviewSortOrder {case recentlyUsed,creationOrder,screenPosition,alphabeticalByTitle,alphabeticalByAppName}
 struct Key<T> {let name:String}
 enum Defaults {static var values:[String:Any]=[:];static subscript<T>(_ key:Key<T>)->T {values[key.name] as! T}}
 SWIFT
-bools=%w[enableSpacesBar includeHiddenWindowsInSwitcher limitSwitcherToFrontmostApp showWindowsFromCurrentSpaceOnlyInSwitcher showWindowsFromCurrentMonitorOnlyInSwitcher showWindowlessAppsInSwitcher excludeWindowlessAppsFromCurrentMonitorSwitcherScopes excludeWindowlessAppsFromCurrentSpaceSwitcherScopes collapseNativeTabsIntoSingleWindow sortMinimizedToEnd]
+source+="extension SwitcherInvocationMode {\n"+block(File.read("#{root}/DockDoor/consts.swift"),'    var includesActiveWindow:')+"\n"+block(File.read("#{root}/DockDoor/consts.swift"),'    func excludesActiveApp(')+"\n}\n"
+bools=%w[excludeFrontmostAppFromSwitcher enableSpacesBar includeHiddenWindowsInSwitcher limitSwitcherToFrontmostApp showWindowsFromCurrentSpaceOnlyInSwitcher showWindowsFromCurrentMonitorOnlyInSwitcher showWindowlessAppsInSwitcher excludeWindowlessAppsFromCurrentMonitorSwitcherScopes excludeWindowlessAppsFromCurrentSpaceSwitcherScopes collapseNativeTabsIntoSingleWindow sortMinimizedToEnd]
 source+="extension Key where T==Bool {\n"+bools.map{|s|"static var #{s}:Self {.init(name:\"#{s}\")}"}.join("\n")+"\n}\n"
 source+=<<~'SWIFT'
 extension Key where T==[String] {
@@ -63,6 +64,7 @@ final class Cache {
  var revision:UInt=0,windows:[WindowInfo]=[]
  func readSnapshot()->(revision:UInt,windows:[WindowInfo]){(revision,windows)}
 }
+enum WindowOwnerResolver {static func displayApp(forOwner app:NSRunningApplication)->NSRunningApplication{app}}
 enum WindowUtil {
  static let desktopSpaceWindowCacheManager=Cache()
  static var collections=0,sorts=0,groups=0,collapses=0,spaceReads=0
@@ -80,7 +82,7 @@ enum WindowUtil {
  }
  static func groupingBundleIdentifiers(for w:WindowInfo)->[String]{[w.app.bundleIdentifier!]} 
 SWIFT
-%w[readSwitcherCacheSnapshot switcherWindows sortWindowsForSwitcher sortWindowsForSwitcherByRecency groupWindowsByApp].each{|name|source+=block(util,"    static func #{name}(")+"\n"}
+%w[getWindowsExcludingFrontmostApp readSwitcherCacheSnapshot switcherWindows sortWindowsForSwitcher sortWindowsForSwitcherByRecency groupWindowsByApp].each{|name|source+=block(util,"    static func #{name}(")+"\n"}
 %w[sortWindowsByScreenPosition orderedScreens screenPositionKey].each{|name|source+=block(util,"    private static func #{name}(")+"\n"}
 sort=block(util,'    private static func sortWindowsWithOptions(')
 source+=sort.sub('var sortedWindows:', 'sorts+=1; var sortedWindows:')+"\n}\n"
@@ -89,7 +91,10 @@ source=source.sub(group,group.sub('let groupedApps =','groups+=1; let groupedApp
 source+=block(keys,'struct SwitcherFilterCandidates {')+"\n"
 source+=<<~'SWIFT'
 final class PreviewStateCoordinator {
- var windowSwitcherActive=true
+ var windowSwitcherActive=true,minimizedOrHiddenOnly=false,excludedAppPID:pid_t?
+SWIFT
+source+=block(File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview Supporting/PreviewStateCoordinator.swift"),'    func setSwitcherScope(')+"\n"
+source+=<<~'SWIFT'
  var activeSpaceMembers:Set<PreviewWindowIdentity>?
  var preparedSpaceFilterCandidates:SwitcherFilterCandidates?
  var onSpaceFilterChanged:(()->Void)?,onFrameRefreshNeeded:(()->Void)?
@@ -113,6 +118,11 @@ source+=<<~'SWIFT'
   Defaults.values["groupedAppsInSwitcher"]=["app1"];Defaults.values["appNameFilters"]=[String]()
   let a=NSRunningApplication(1),b=NSRunningApplication(2),empty=NSRunningApplication(3)
   NSWorkspace.shared.runningApplications=[a,b,empty];NSWorkspace.shared.frontmostApplication=a
+  precondition(SwitcherInvocationMode.allWindows.includesActiveWindow)
+  precondition(!SwitcherInvocationMode.minimizedOrHiddenOnly.includesActiveWindow && !SwitcherInvocationMode.otherAppsOnly.includesActiveWindow)
+  Defaults.values["excludeFrontmostAppFromSwitcher"]=true
+  precondition(!SwitcherInvocationMode.allWindows.includesActiveWindow && SwitcherInvocationMode.globalAllWindows.includesActiveWindow)
+  Defaults.values["excludeFrontmostAppFromSwitcher"]=false
   let cache=WindowUtil.desktopSpaceWindowCacheManager
   cache.windows=[WindowInfo(id:1,app:a,space:1,windowName:"First",lastAccessedTime:Date(timeIntervalSince1970:3)),WindowInfo(id:2,app:a,space:2,monitor:"two",windowName:"Second",lastAccessedTime:Date(timeIntervalSince1970:2)),WindowInfo(id:3,app:b,space:2,monitor:"two",windowName:"Third",lastAccessedTime:Date(timeIntervalSince1970:1))]
   let state=SharedPreviewWindowCoordinator(),h=Harness(),c=state.windowSwitcherCoordinator
@@ -145,6 +155,9 @@ source+=<<~'SWIFT'
   precondition(c.rows.filter(\.isWindowlessApp).map{$0.app.processIdentifier}==[3])
   cache.windows[1].isHidden=true;cache.revision+=1;Defaults.values["includeHiddenWindowsInSwitcher"]=false
   c.activeSpaceMembers=two;c.onSpaceFilterChanged?();precondition(c.rows.map(\.id)==[3])
+  precondition(h.buildSwitcherWindows(mode:.minimizedOrHiddenOnly,spaceMembers:two).map(\.id)==[2])
+  precondition(h.buildSwitcherWindows(mode:.minimizedOrHiddenOnly,spaceMembers:one).isEmpty)
+  precondition(h.buildSwitcherWindows(mode:.otherAppsOnly,spaceMembers:two).map(\.id)==[3])
   cache.windows.removeAll{$0.id==3};cache.revision+=1;c.onSpaceFilterChanged?();precondition(c.rows.isEmpty,"Removed targets cannot survive in prepared projections")
   let accepted=h.publications;h.currentSessionId=UUID();c.onSpaceFilterChanged?();precondition(h.publications==accepted,"Old-session callbacks must not update a successor session")
   let off=SharedPreviewWindowCoordinator();Defaults.values["enableSpacesBar"]=false

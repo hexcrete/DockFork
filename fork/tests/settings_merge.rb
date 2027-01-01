@@ -243,6 +243,8 @@ enum Defaults {
  }
 }
 extension Defaults.Key where T == Bool {
+ static var limitSwitcherToFrontmostApp: Self { Self(value:false) }
+ static var excludeFrontmostAppFromSwitcher: Self { Self(value:false) }
  static var useClassicWindowOrdering: Self { Self(value: true) }
  static var startOnLastWindowWhenOpeningBackward: Self { Self(value: Defaults.openBackward) }
  static var ignoreMainModifierSideForDependentShortcuts: Self { Self(value: false) }
@@ -284,7 +286,7 @@ source += "struct IconResetOwner {\n @Binding var spacesBarMinimumIcons: Int\n @
   source += declaration(appearance_source, signature).sub('private var', 'var').sub('private func', 'func') + "\n"
 end
 source += "}\n"
-source += "struct DockOwner {\n @Binding var shouldHideOnDockItemClick: Bool\n @Binding var dockClickAction: DockClickAction\n" + declaration(dock, '    private var dockIconClickChoice:').sub('private var', 'var') + "\n}\n"
+source += "struct DockOwner {\n var canPreviewOnDockClick = true\n @Binding var shouldHideOnDockItemClick: Bool\n @Binding var dockClickAction: DockClickAction\n" + declaration(dock, '    private var dockIconClickChoice:').sub('private var', 'var') + "\n}\n"
 source += "struct AlternateOwner {\n @Binding var alternateSwitcherShortcuts: [AlternateSwitcherShortcut]\n"
 ['    private func editedShortcut(', '    private func editShortcut(', '    private func alternateModifierBinding(', '    private func persistentBinding(', '    private func doubleTapBinding(', '    private var canAddAlternateShortcut:'].each do |signature|
   source += declaration(shortcuts, signature).sub('private func', 'func').sub('private var', 'var') + "\n"

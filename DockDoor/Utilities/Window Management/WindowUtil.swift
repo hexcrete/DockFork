@@ -1313,8 +1313,8 @@ extension WindowUtil {
             }
             let centerByIdentity = Dictionary(uniqueKeysWithValues: zip(admitted, centers).map { (PreviewWindowIdentity($0.0.window), $0.1) })
             var result = await performWindowGroupPlacement(admitted.map(\.window), destination: destination,
-                                                          raiseWindows: true,
-                                                          isRequestActive: isRequestActive, feedback: feedback)
+                                                           raiseWindows: true,
+                                                           isRequestActive: isRequestActive, feedback: feedback)
             { window, _, _ in
                 guard let center = centerByIdentity[PreviewWindowIdentity(window)] else { return .failed }
                 return await placeWindowCentered(window, at: center, on: screen, isRequestActive: isRequestActive) != nil ? .confirmed : .failed
@@ -2405,6 +2405,50 @@ private final class TransientSpaceAnchorController {
 // MARK: - Window Capture
 
 extension WindowUtil {
+    private static let windowManagerDefaults = UserDefaults(suiteName: "com.apple.WindowManager")
+
+    static var isStageManagerEnabled: Bool {
+        windowManagerDefaults?.bool(forKey: "GloballyEnabled") == true
+    }
+
+    static func refreshStageManagerPreviews(for app: NSRunningApplication) async {
+        let pid = app.processIdentifier
+        var pending = desktopSpaceWindowCacheManager.readCache(pid: pid).filter {
+            (cgWindowEntry($0.id)?[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true
+        }
+
+        for _ in 0 ..< 15 where !pending.isEmpty {
+            let settled = pending.filter { !isTransformedByStageManager($0.id, cgEntry: cgWindowEntry($0.id)) }
+            // Captures stay shifted for a few frames after a window reaches its real frame.
+            guard await (try? Task.sleep(nanoseconds: 100_000_000)) != nil, app.isActive else { return }
+
+            for window in settled {
+                guard !Task.isCancelled, app.isActive, shouldCaptureWindowImages() else { return }
+                guard let image = try? await captureWindowImage(windowID: window.id, pid: pid, forceRefresh: true) else { continue }
+                guard !Task.isCancelled, app.isActive else { return }
+                pending.remove(window)
+                updateCachedWindowImage(image, for: window)
+            }
+        }
+    }
+
+    private static func cgWindowEntry(_ windowID: CGWindowID) -> [String: AnyObject]? {
+        (CGWindowListCopyWindowInfo(.optionIncludingWindow, windowID) as? [[String: AnyObject]])?.first
+    }
+
+    private static func isTransformedByStageManager(_ windowID: CGWindowID, cgEntry: [String: AnyObject]?) -> Bool {
+        guard isStageManagerEnabled,
+              let realFrame = SLSGetWindowBounds(windowID),
+              let listedFrame = (cgEntry?[kCGWindowBounds as String] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0) })
+        else { return false }
+        return isTransformedByStageManager(listedFrame: listedFrame, realFrame: realFrame)
+    }
+
+    /// CGWindowList reports the drawn frame rounded outward to whole points.
+    static func isTransformedByStageManager(listedFrame: CGRect, realFrame: CGRect) -> Bool {
+        listedFrame != realFrame.integral
+    }
+
     static func captureWindowImage(window: SCWindow, forceRefresh: Bool = false) async throws -> CGImage {
         guard let pid = window.owningApplication?.processID else {
             throw captureError
@@ -2437,6 +2481,10 @@ extension WindowUtil {
             }
         }
 
+        guard !isStageManagerEnabled || !isTransformedByStageManager(windowID, cgEntry: cgWindowEntry(windowID)) else {
+            throw captureError
+        }
+
         var cgImage: CGImage
         let connectionID = CGSMainConnectionID()
         var windowIDUInt32 = UInt32(windowID)
@@ -2448,12 +2496,12 @@ extension WindowUtil {
             [.ignoreGlobalClipShape, .fullSize, qualityOption]
         ) as? [CGImage]
         let capturedImage = capturedWindows?.first
-        let entry = (CGWindowListCopyWindowInfo(.optionIncludingWindow, windowID) as? [[String: AnyObject]])?.first
+        let entry = cgWindowEntry(windowID)
         let bounds = (entry?[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
         let transparent = capturedImage.map(isFullyTransparent) ?? false
         let clipped = capturedImage.map { isClippedBySpaceTransition($0, bounds: bounds, windowID: windowID) } ?? false
         logCapture(windowID: windowID, pid: pid, title: windowTitle, image: capturedImage, transparent: transparent, clipped: clipped, entry: entry, quality: qualityOption)
-        guard let capturedImage, !transparent, !clipped else {
+        guard let capturedImage, !transparent, !clipped, !isTransformedByStageManager(windowID, cgEntry: entry) else {
             throw captureError
         }
         cgImage = capturedImage
@@ -2740,6 +2788,15 @@ extension WindowUtil {
         return windows.filter { windowInfo in
             windowInfo.app.processIdentifier == frontmostApp.processIdentifier
         }
+    }
+
+    static func getWindowsExcludingFrontmostApp(from windows: [WindowInfo]) -> [WindowInfo] {
+        guard let frontmostApp = NSWorkspace.shared.frontmostApplication else {
+            return windows
+        }
+
+        let displayPID = WindowOwnerResolver.displayApp(forOwner: frontmostApp).processIdentifier
+        return windows.filter { $0.app.processIdentifier != displayPID }
     }
 
     static func getWindowlessRunningApps(existingWindows: [WindowInfo]) -> [WindowInfo] {
@@ -3277,7 +3334,10 @@ extension WindowUtil {
         guard WindowCandidateDiscriminator.acceptsWindowLayer(app: ownerApp, level: Int32(window.windowLayer), frame: window.frame) else {
             return
         }
-        guard Defaults[.disableMinWindowSizeFilter] || (window.frame.size.width >= AXMinWindowSize.width && window.frame.size.height >= AXMinWindowSize.height) else {
+        guard Defaults[.disableMinWindowSizeFilter]
+            || meetsAXMinWindowSize(window.frame.size)
+            || (isStageManagerEnabled && meetsAXMinWindowSize(SLSGetWindowBounds(windowID)?.size))
+        else {
             return
         }
 
@@ -3945,7 +4005,7 @@ extension WindowUtil {
         }
     }
 
-    /// Checks if the frontmost application is fullscreen and in the blacklist.
+    /// Checks if the frontmost application is in the blacklist and, unless the blacklist also applies outside fullscreen, fullscreen.
     /// Runs on every switcher keypress inside the event tap, so the expensive AX
     /// fullscreen probe only happens when the frontmost app actually matches the blacklist.
     static func shouldIgnoreKeybindForFrontmostApp() -> Bool {
@@ -3965,7 +4025,7 @@ extension WindowUtil {
         }
         guard isInBlacklist else { return false }
 
-        return isAppInFullscreen(frontmostApp)
+        return Defaults[.blacklistAppliesOutsideFullscreen] || isAppInFullscreen(frontmostApp)
     }
 
     /// Checks if the given application is currently in fullscreen mode

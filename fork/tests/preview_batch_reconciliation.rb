@@ -23,8 +23,8 @@ typealias pid_t = Int32
 typealias AXUIElement = Int
 final class App {let processIdentifier:pid_t;var eligible=true;init(_ pid:pid_t){processIdentifier=pid}}
 struct WindowInfo:Equatable {
- let id:Int;let app:App;var axElement:Int;var image=0;var isWindowlessApp=false
- var viewSnapshot:[Int]{[id,Int(app.processIdentifier),image,isWindowlessApp ? 1:0]}
+ let id:Int;let app:App;var axElement:Int;var image=0;var isWindowlessApp=false,isMinimized=false,isEffectivelyHiddenForUI=false
+ var viewSnapshot:[Int]{[id,Int(app.processIdentifier),image,isWindowlessApp ? 1:0,isMinimized ? 1:0,isEffectivelyHiddenForUI ? 1:0]}
  static func ==(l:Self,r:Self)->Bool{l.id==r.id && l.app.processIdentifier==r.app.processIdentifier && l.axElement==r.axElement}
 }
 struct PreviewWindowIdentity:Hashable {let pid:pid_t;let windowID:Int;init(_ w:WindowInfo){pid=w.app.processIdentifier;windowID=w.id}}
@@ -34,7 +34,9 @@ final class NSScreen{}
 enum Key{case showWindowlessAppsInSwitcher}
 enum Defaults{static var placeholders=false;static subscript(_ key:Key)->Bool{placeholders}}
 enum WindowUtil {
- static var cached:[WindowInfo]=[]
+ static var cached:[WindowInfo]=[],collapsedIDs=Set<Int>(),reads=0
+ static func readCachedWindows(for pid:pid_t)->[WindowInfo]{reads+=1;return cached.filter{$0.app.processIdentifier==pid}}
+ static func collapseNativeTabsIfNeeded(_ rows:[WindowInfo])->[WindowInfo]{rows.filter{!collapsedIDs.contains($0.id)}}
  static func windowlessEntryIfEligible(for app:App,existingWindows:[WindowInfo])->WindowInfo? {
   guard app.eligible,!existingWindows.contains(where:{$0.app.processIdentifier==app.processIdentifier}) else{return nil}
   return WindowInfo(id:0,app:app,axElement: -Int(app.processIdentifier)-1,isWindowlessApp:true)
@@ -57,6 +59,7 @@ final class SharedPreviewWindowCoordinator {
  var currIndex = -1,selectionSource:Source = .keyboard
  var checked=Set<PreviewWindowIdentity>()
  var checkedWindowCount:Int{checked.count}
+ var minimizedOrHiddenOnly=false,excludedAppPID:pid_t?
  var isKeybindSessionActive=true,windowSwitcherActive=true
  var selectionLayoutGeneration:UInt=0
  var lastKnownBestGuessMonitor:NSScreen?=NSScreen();var lastKnownDockPosition:DockPosition = .bottom;var activeSpaceFilterID:Int?
@@ -99,6 +102,24 @@ source += <<~'SWIFT'
   let apps=(1...3).map{App(pid_t($0))}
   func win(_ id:Int,_ app:Int=0,_ ax:Int?=nil)->WindowInfo{WindowInfo(id:id,app:apps[app],axElement:ax ?? id+app*1000)}
   func signatures(_ rows:[WindowInfo])->[[Int]]{rows.map{$0.viewSnapshot+[$0.axElement]}}
+  let scoped=Current()
+  scoped.excludedAppPID=apps[0].processIdentifier
+  scoped.applyCacheChanges(removed:[],added:[win(1),win(2,1)],updated:[])
+  precondition(scoped.windows.map(\.id)==[2])
+  scoped.excludedAppPID=nil;scoped.minimizedOrHiddenOnly=true;Defaults.placeholders=true
+  var minimized=win(1);minimized.isMinimized=true
+  var hidden=win(3,2);hidden.isEffectivelyHiddenForUI=true
+  scoped.reset([minimized],index:0)
+  scoped.applyCacheChanges(removed:[],added:[win(2,1),hidden],updated:[win(1),minimized])
+  precondition(scoped.windows.map(\.id)==[1,3])
+  scoped.applyCacheChanges(removed:[],added:[],updated:[win(1)])
+  precondition(scoped.windows.map(\.id)==[3] && scoped.currIndex==0)
+  var tab=win(4);tab.isMinimized=true;WindowUtil.cached=[minimized,hidden,tab];WindowUtil.collapsedIDs=[4]
+  scoped.applyCacheChanges(removed:[],added:[],updated:[minimized],metadataChanged:false)
+  precondition(scoped.windows.map(\.id)==[3] && WindowUtil.reads==0)
+  scoped.applyCacheChanges(removed:[],added:[],updated:[minimized,tab,minimized])
+  precondition(scoped.windows.map(\.id)==[3,1] && WindowUtil.reads==1)
+  print("PASS scoped switcher batches: active app excluded, hidden/minimized membership, restore and no placeholder")
   var cases=0
   for seed in 0..<180 {for placeholders in [false,true]{for selection in [-1,0,3,7]{
    Defaults.placeholders=placeholders

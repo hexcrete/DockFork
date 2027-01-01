@@ -4,7 +4,7 @@ import SwiftUI
 
 struct WindowSwitcherBehaviorSettingsView: View {
     @Default(.enableWindowSwitcher) var enableWindowSwitcher
-    @Default(.instantWindowSwitcher) var instantWindowSwitcher
+    @Default(.windowSwitcherOpenDelay) var windowSwitcherOpenDelay
     @Default(.enableWindowSwitcherSearch) var enableWindowSwitcherSearch
     @Default(.focusSearchOnWindowSwitcherOpen) var focusSearchOnWindowSwitcherOpen
     @Default(.searchFuzziness) var searchFuzziness
@@ -16,6 +16,7 @@ struct WindowSwitcherBehaviorSettingsView: View {
     @Default(.startPersistentSwitcherUnhighlighted) private var startPersistentSwitcherUnhighlighted
     @Default(.startOnLastWindowWhenOpeningBackward) var startOnLastWindowWhenOpeningBackward
     @Default(.limitSwitcherToFrontmostApp) var limitSwitcherToFrontmostApp
+    @Default(.excludeFrontmostAppFromSwitcher) var excludeFrontmostAppFromSwitcher
     @Default(.showWindowsFromCurrentSpaceOnlyInSwitcher) var showWindowsFromCurrentSpaceOnlyInSwitcher
     @Default(.showWindowsFromCurrentMonitorOnlyInSwitcher) var showWindowsFromCurrentMonitorOnlyInSwitcher
     @Default(.windowSwitcherSortOrder) var windowSwitcherSortOrder
@@ -92,7 +93,7 @@ struct WindowSwitcherBehaviorSettingsView: View {
             Toggle(isOn: $enableWindowSwitcher) { Text("Enable Window Switcher") }
                 .settingsSearchTarget("windowSwitcher.enable")
                 .settingsAnnotation("The Window Switcher (often Alt/Cmd-Tab) lets you quickly cycle between open app windows with a keyboard shortcut.")
-                .onChange(of: enableWindowSwitcher) { _ in askUserToRestartApplication() }
+                .onChange(of: enableWindowSwitcher) { _ in applySettings() }
         }
     }
 
@@ -115,9 +116,17 @@ struct WindowSwitcherBehaviorSettingsView: View {
 
     private var behaviorSection: some View {
         SettingsSection("Behavior") {
-            Toggle(isOn: $instantWindowSwitcher) { Text("Show Window Switcher instantly") }
-                .settingsSearchTarget("windowSwitcher.instant")
-                .settingsAnnotation("May feel snappier but can cause flickering if you quickly release the key.")
+            SettingsSliderRow(
+                title: "Window Switcher Open Delay",
+                value: $windowSwitcherOpenDelay,
+                range: 0 ... 1,
+                defaultValue: Defaults.Keys.windowSwitcherOpenDelay.defaultValue,
+                unit: " s",
+                step: 0.05,
+                decimals: 2
+            )
+            .settingsSearchTarget("windowSwitcher.openDelay")
+            .settingsAnnotation("Lower values feel snappier but can cause flickering if you quickly release the key. Pressing the shortcut again shows the Switcher right away.")
 
             Toggle(isOn: Binding(
                 get: { !preventSwitcherHide },
@@ -175,6 +184,17 @@ struct WindowSwitcherBehaviorSettingsView: View {
             Toggle(isOn: $limitSwitcherToFrontmostApp) { Text("Limit to active app only") }
                 .settingsSearchTarget("windowSwitcher.limitToFrontmost")
                 .settingsAnnotation("Only show windows from the currently active/frontmost application.")
+                .onChange(of: limitSwitcherToFrontmostApp) { isOn in
+                    if isOn { excludeFrontmostAppFromSwitcher = false }
+                }
+
+            Toggle(isOn: $excludeFrontmostAppFromSwitcher) { Text("Exclude active app") }
+                .settingsSearchTarget("windowSwitcher.excludeFrontmost")
+                .settingsAnnotation("Only show windows from other applications, starting on the first one.")
+                .onChange(of: excludeFrontmostAppFromSwitcher) { isOn in
+                    if isOn { limitSwitcherToFrontmostApp = false }
+                }
+
             if showWindowlessAppsInSwitcher {
                 SettingsDependentRows {
                     Toggle("Exclude from \"Current Monitor Only\" filter", isOn: $excludeWindowlessAppsFromCurrentMonitorSwitcherScopes)

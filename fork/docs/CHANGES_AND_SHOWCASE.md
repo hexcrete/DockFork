@@ -1,5 +1,11 @@
 # DockFork Internal Development History
 
+## Upstream integration through 68e8202f
+
+Upstream added click-to-preview, live feature toggles, switcher scopes and opening delay, Compact list controls, Stage Manager window handling, widget improvements and website updates. The linked Compact list uses the preview width by default; unlink it to choose 100–800 points. Existing saved widths are not rewritten. Dock Click preview takes priority over cycling/hiding without replacing those assignments. Unmodified clicks without an eligible preview retain native behavior. Hide/New Window run only under configured shortcuts. Quick Switch chooses the first eligible window when its scope excludes the active one.
+
+Focused keyboard, scope, cache, settings, Dock routing/recovery, native-tab grouping, Wine discovery and Space move policy checks passed. The signed development build was relaunched and its binaries and working-source patch verified. The user reported the merge smoke checks working. Review added a regression for an already-known window entering the minimized/hidden scope; cached tab representatives are preserved and image-only updates skip admission. Multi-display and exhaustive native coverage were not independently verified. No release or preset change.
+
 Historical implementation, integration and validation notes for maintainers. This is not a public feature guide or a statement of current release status: dated entries may describe superseded behavior or work that shipped later. Dates and commit references are retained as development evidence.
 
 For current feature explanations, see [DockFork: Features and Improvements](../showcase/README.md). For version-by-version changes, use the [published release notes](https://github.com/hexcrete/DockFork/releases). The [commit ledger](COMMIT_LEDGER.md) records exact implementation history and attribution.

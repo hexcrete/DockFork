@@ -89,6 +89,7 @@ struct WindowPreviewHoverContainer: View {
 
     @Default(.windowTitlePosition) var windowTitlePosition
     @Default(.aeroShakeAction) var aeroShakeAction
+    @Default(.enableDockPreviewDragging) var enableDockPreviewDragging
     @Default(.previewMaxColumns) var previewMaxColumns
     @Default(.previewMaxRows) var previewMaxRows
     @Default(.switcherMaxRows) var switcherMaxRows
@@ -117,7 +118,7 @@ struct WindowPreviewHoverContainer: View {
     @Default(.showMassActionButtons) var showMassActionButtons
     @Default(.disableImagePreview) var disableImagePreview
     @Default(.previewWidth) var previewWidth
-    @Default(.compactModeWidth) var compactModeWidth
+    private var compactModeWidth: CGFloat { resolvedAppearance.compactModeWidth }
     @Default(.enableHoverActionsInCompactMode) var enableHoverActionsInCompactMode
 
     private struct PreviewDragSession {
@@ -855,17 +856,7 @@ struct WindowPreviewHoverContainer: View {
             isDragging = false
             DragPreviewCoordinator.shared.endDragging(token: session.token)
 
-            switch aeroShakeAction {
-            case .all:
-                minimizeAllWindows()
-            case .except:
-                if session.targets.count > 1 {
-                    _ = WindowUtil.minimizeAllWindowsExcept(session.targets.map(\.window))
-                    onWindowTap?()
-                } else { minimizeAllWindows(session.window) }
-            case .none:
-                break
-            }
+            performAeroShake(for: session.window, targets: session.targets.map(\.window))
             return
         }
 
@@ -1000,8 +991,36 @@ struct WindowPreviewHoverContainer: View {
         })
     }
 
-    private func previewDragGesture(for window: WindowInfo) -> AnyGesture<DragGesture.Value> {
-        AnyGesture(DragGesture(minimumDistance: 3, coordinateSpace: .global)
+    private func performAeroShake(for window: WindowInfo, targets: [WindowInfo]) {
+        switch aeroShakeAction {
+        case .all:
+            minimizeAllWindows()
+        case .except:
+            if targets.count > 1 {
+                _ = WindowUtil.minimizeAllWindowsExcept(targets)
+                onWindowTap?()
+            } else { minimizeAllWindows(window) }
+        case .none:
+            break
+        }
+    }
+
+    private func previewDragGesture(for window: WindowInfo) -> AnyGesture<DragGesture.Value>? {
+        if !previewStateCoordinator.windowSwitcherActive, !enableDockPreviewDragging {
+            guard aeroShakeAction != .none else { return nil }
+            return AnyGesture(DragGesture(minimumDistance: 3, coordinateSpace: .global)
+                .onChanged { value in
+                    guard !isDragging, checkForShakeGesture(currentPoint: value.location) else { return }
+                    isDragging = true
+                    performAeroShake(for: window, targets: previewStateCoordinator.checkedActionTargets(for: window) ?? [])
+                }
+                .onEnded { _ in
+                    isDragging = false
+                    dragPoints.removeAll(keepingCapacity: true)
+                    lastShakeCheck = .distantPast
+                })
+        }
+        return AnyGesture(DragGesture(minimumDistance: 3, coordinateSpace: .global)
             .onChanged { value in
                 updatePreviewDrag(
                     for: window,
@@ -1322,7 +1341,7 @@ struct WindowPreviewHoverContainer: View {
                 laysOutItemsInRows: gridFlow.laysOutItemsInRows,
                 scrollsVertically: gridFlow.scrollsVertically,
                 centerLines: previewStateCoordinator.windowSwitcherActive && appearance.allowDynamicImageSizing && !usesCompactRows,
-                spacing: metrics.itemSpacing,
+                spacing: usesCompactRows ? appearance.compactModeRowSpacing : metrics.itemSpacing,
                 inset: metrics.contentInset,
                 dimensions: currentDimensionsMapForPreviews,
                 appearance: appearance
@@ -1536,7 +1555,7 @@ struct WindowPreviewHoverContainer: View {
                     }
                     runSharedMinimizeAll(with: preferredToMinimize)
                     previewStateCoordinator.setWindows([], dockPosition: dockPosition, bestGuessMonitor: bestGuessMonitor, isMockPreviewActive: mockPreviewActive)
-                case .cycleWindows:
+                case .cycleWindows, .showPreviews:
                     break
                 }
             } else {

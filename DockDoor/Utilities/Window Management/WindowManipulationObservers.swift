@@ -6,13 +6,13 @@ import Defaults
 
 private weak var activeWindowManipulationObserversInstance: WindowManipulationObservers?
 private var pendingNotifications: [String: DispatchWorkItem] = [:]
-private let windowProcessingDebounceInterval: TimeInterval = {
+private var windowProcessingDebounceInterval: TimeInterval {
     let configuredDelay = TimeInterval(Defaults[.windowProcessingDebounceInterval])
     guard configuredDelay.isFinite, (0 ... 3).contains(configuredDelay) else {
         return TimeInterval(Defaults.Keys.windowProcessingDebounceInterval.defaultValue)
     }
     return configuredDelay
-}()
+}
 
 private let spaceChangeMinimumSettleInterval: TimeInterval = 0.35
 private let axObserverWorkQueue = DispatchQueue(label: "ddObsWorkQueue", qos: .userInitiated)
@@ -56,6 +56,7 @@ class WindowManipulationObservers {
     private let debouncedTasksLock = NSLock()
     private var debouncedTasks: [String: Task<Void, Never>] = [:]
     private var cacheUpdateWorkItems: [pid_t: (token: UUID, workItem: DispatchWorkItem, hasStateAdjustment: Bool, needsValidation: Bool)] = [:]
+    private var stageManagerRefreshTask: Task<Void, Never>?
     private func debounce(key: String, delay: TimeInterval = windowProcessingDebounceInterval, operation: @escaping () async -> Void) {
         let task = Task {
             do {
@@ -104,6 +105,7 @@ class WindowManipulationObservers {
     }
 
     deinit {
+        stageManagerRefreshTask?.cancel()
         cancelAllDebouncedTasks()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         NotificationCenter.default.removeObserver(self)
@@ -291,10 +293,19 @@ class WindowManipulationObservers {
 
         let activatedAt = Date()
         let appAX = AXUIElementCreateApplication(app.processIdentifier)
-        axObserverWorkQueue.asyncAfter(deadline: .now() + 0.3) {
+        axObserverWorkQueue.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             if let focusedWindow = try? appAX.focusedWindow() {
                 WindowUtil.updateWindowDateTime(element: focusedWindow, app: app, at: activatedAt)
             }
+            self?.refreshStageManagerPreviews(for: app)
+        }
+    }
+
+    private func refreshStageManagerPreviews(for app: NSRunningApplication) {
+        guard WindowUtil.isStageManagerEnabled, app.isActive, WindowUtil.shouldCaptureWindowImages() else { return }
+        stageManagerRefreshTask?.cancel()
+        stageManagerRefreshTask = Task {
+            await WindowUtil.refreshStageManagerPreviews(for: app)
         }
     }
 
@@ -407,6 +418,7 @@ class WindowManipulationObservers {
                 Task.detached(priority: .userInitiated) {
                     await WindowUtil.cacheCreatedWindow(axWindow: focusedWindow, app: app)
                 }
+                refreshStageManagerPreviews(for: app)
             }
             if app.isActive, let focusedWindow {
                 WindowUtil.updateWindowDateTime(element: focusedWindow, app: app)

@@ -40,7 +40,7 @@ purify = swift_function(util, '    static func purifyAppCache(')
 abort 'Cached minimized/hidden rows must use the same native-tab policy' unless purify.include?('shouldRemove = shouldExcludeInactiveNativeTab(') && purify.include?('window.isMinimized || window.isHidden, window.isFullscreen == false') && purify.include?('!hasValidCGWindow')
 cache_decision = purify[purify.index('                var shouldRemove =')...purify.index('                if shouldRemove {')]
 dock = File.read("#{root}/DockDoor/Utilities/DockObserver.swift")
-cache_to_filter = dock[dock.index('        var cachedWindows: [WindowInfo] = []')...dock.index('        // Filter cached windows by current space before showing preview')]
+cache_to_filter = swift_function(dock, '    private static func previewableWindows(') + swift_function(dock, '    private func showPreviewForHoveredDockApp(')
 abort 'Dock must not collapse the same cache twice' unless cache_to_filter.scan('collapseNativeTabsIfNeeded').size == 1
 cmd_tab = File.read("#{root}/DockDoor/Utilities/DockObserver+CmdTab.swift")
 cached = cmd_tab[cmd_tab.index('        let cachedSource =')...cmd_tab.index('        let elementPos =')]
@@ -130,7 +130,8 @@ enum WindowOwnerResolver { static func ownerBelongsToDisplayApp(_ owner: NSRunni
 func isValidElement(_ element: AXUIElement) -> Bool { true }
 func findCGEntry(for id: UInt32, in candidates: [[String: AnyObject]]) -> [String: AnyObject]? { candidates.first }
 func isValidCGWindowEntry(_ entry: [String: AnyObject]) -> Bool { (entry["valid"] as? NSNumber)?.boolValue == true }
-enum WindowUtil { static func isInternalWindow(_ id: UInt32) -> Bool { false } }
+func SLSGetWindowBounds(_ id: UInt32) -> CGRect? { CGRect(x:0,y:0,width:900,height:600) }
+enum WindowUtil { static var isStageManagerEnabled = false; static func isInternalWindow(_ id: UInt32) -> Bool { false } }
 enum WindowSpaces { static func allManagedSpaceIDs() -> Set<Int> { [4, 7] } }
 enum Server { static var spaces: [Int] = []; static var ordered: Bool? = false; static var reads = 0; static var spaceReads = 0; static var spaceQueryFails = false; static var fullscreenQueryFails = false }
 typealias CGSSpaceID = UInt64
@@ -145,7 +146,7 @@ func isNoninteractiveUntitledDialog(_ el: AXUIElement) -> Bool { false }
 SWIFT
 space_source = File.read("#{root}/DockDoor/Extensions/CoreGraphics/CGWindowID.swift")
 fixture += "\nextension UInt32 {\n" + swift_function(space_source, '    func cgsSpaces()') + "\n" + swift_function(space_source, '    func cgsSpacesIfAvailable()') + "\n}\n"
-fixture += policy + "\n"
+fixture += swift_function(shared, 'func isStageManagerThumbnail(') + "\n" + policy + "\n"
 fixture += "\nfunc cachedSurvives(_ window: CachedWindow, entry: [String: AnyObject]?) -> Bool {\nlet geometryAliasWindowIDs: Set<UInt32> = []; let backgroundTabIDs: Set<UInt32> = []\nlet cgCandidates = entry.map { [$0] } ?? []\nlet activeSpaceIDs: Set<Int> = [4]\nlet managedSpaceIDs: Set<Int> = [4, 7]\n" + cache_decision + "\nreturn !shouldRemove\n}\n"
 fixture += <<~'SWIFT'
 @main struct Checks {
@@ -155,6 +156,18 @@ fixture += <<~'SWIFT'
    app: NSRunningApplication(isHidden: hidden), activeSpaceIDs: [4], scBacked: captured)
  }
  static func main() {
+  let small = CGRect(x:10,y:15,width:100,height:65).dictionaryRepresentation
+  Server.spaces = [4]; Server.ordered = true
+  func stripWindow() -> Bool {
+   shouldAcceptWindow(axWindow: AXUIElement(), windowID: 1, cgEntry: [kCGWindowBounds as String:small],
+     app: NSRunningApplication(), activeSpaceIDs:[4], scBacked:false)
+  }
+  precondition(!stripWindow())
+  WindowUtil.isStageManagerEnabled = true
+  precondition(stripWindow())
+  Server.ordered = false
+  precondition(!stripWindow())
+  WindowUtil.isStageManagerEnabled = false
   var kept = 0
   for i in 0..<15 {
    Server.spaces = i < 3 ? [4] : []

@@ -39,7 +39,7 @@ enum Key {case enableSpacesBar}
 enum Defaults {static var enabled=true;static subscript(_ key:Key)->Bool {enabled}}
 final class PreviewState {
  var windowSwitcherActive=true,updates:[WindowInfo]=[]
- func applyCacheChanges(removed:[WindowInfo],added:[WindowInfo],updated:[WindowInfo]){updates+=updated}
+ func applyCacheChanges(removed:[WindowInfo],added:[WindowInfo],updated:[WindowInfo],metadataChanged:Bool){updates+=updated}
 }
 final class SharedPreviewWindowCoordinator {
  static var activeInstance:SharedPreviewWindowCoordinator?

@@ -28,9 +28,9 @@
          super.init()
  
          settingsManager = SettingsManager(updaterState: state)
-@@ -119,7 +116,7 @@
-                 dockLocker = DockLocker()
-             }
+@@ -110,7 +107,7 @@
+             NSScreen.migrateScreenIdentifier(.lockedDockScreenIdentifier)
+             NSScreen.migrateScreenIdentifier(.pinnedScreenIdentifier)
  
 -            if updater.automaticallyChecksForUpdates {
 +            if let updater, updater.automaticallyChecksForUpdates {

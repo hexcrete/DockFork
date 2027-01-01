@@ -194,8 +194,16 @@ struct WindowPreviewInteractionModifier: ViewModifier {
     @Default(.dockSwipeTowardsDockAction) private var dockSwipeTowardsDockAction
     @Default(.dockSwipeAwayFromDockAction) private var dockSwipeAwayFromDockAction
 
+    // Dragging
+    @Default(.enableDockPreviewDragging) private var enableDockPreviewDragging
+    @Default(.aeroShakeAction) private var aeroShakeAction
+
     @State private var suppressTap = false
     @State private var activationTask: Task<Void, Never>?
+
+    private var forgivesClickMovement: Bool {
+        !windowSwitcherActive && !enableDockPreviewDragging && aeroShakeAction == .none
+    }
 
     func body(content: Content) -> some View {
         content
@@ -216,6 +224,14 @@ struct WindowPreviewInteractionModifier: ViewModifier {
                 guard !suppressTap else { return }
                 handleWindowTap()
             }
+            .gesture(
+                DragGesture(minimumDistance: 3)
+                    .onEnded { value in
+                        guard !suppressTap, hypot(value.translation.width, value.translation.height) < 30 else { return }
+                        handleWindowTap()
+                    },
+                including: forgivesClickMovement ? .all : .subviews
+            )
             .previewContextMenu(
                 windowInfo: windowInfo,
                 handleWindowAction: handleWindowAction,
@@ -331,10 +347,18 @@ struct WindowPreviewInteractionModifier: ViewModifier {
                       coordinator?.isVisible != false
                 else { return }
                 activationTask = nil
-                if activated, windowSwitcherActive { windowInfo.warpMouseToCenterIfNeeded() }
+                if activated {
+                    if windowSwitcherActive { windowInfo.warpMouseToCenterIfNeeded() }
+                    else { warpMouseIfNeeded() }
+                }
                 onTap?()
             }
         }
+    }
+
+    private func warpMouseIfNeeded() {
+        guard !windowSwitcherActive, dockPosition != .cmdTab else { return }
+        windowInfo.warpMouseToCenterIfNeeded(mode: Defaults[.dockPreviewMouseFollowsFocusMode])
     }
 }
 

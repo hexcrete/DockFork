@@ -453,6 +453,16 @@ class PreviewStateCoordinator: ObservableObject {
     var onSpaceFilterChanged: (() -> Void)?
     var preparedSpaceFilterCandidates: SwitcherFilterCandidates?
     private(set) var activeSpaceFilterID: CGSSpaceID?
+    private var minimizedOrHiddenOnly = false
+    private var excludedAppPID: pid_t?
+
+    func setSwitcherScope(_ mode: SwitcherInvocationMode) {
+        minimizedOrHiddenOnly = mode == .minimizedOrHiddenOnly
+        excludedAppPID = mode.excludesActiveApp() ? NSWorkspace.shared.frontmostApplication.map {
+            WindowOwnerResolver.displayApp(forOwner: $0).processIdentifier
+        } : nil
+    }
+
     private(set) var activeSpaceMembers: Set<PreviewWindowIdentity>?
     struct SpaceFilterHeader: Equatable {
         let label: String
@@ -544,6 +554,8 @@ class PreviewStateCoordinator: ObservableObject {
     @MainActor
     func deactivateKeybindSession() {
         switcherChromeMeasurements.removeAll()
+        minimizedOrHiddenOnly = false
+        excludedAppPID = nil
         preparedSpaceFilterCandidates = nil
         mouseHighlightedSpaceID = nil
         pendingSpaceNavigation = nil
@@ -694,9 +706,11 @@ class PreviewStateCoordinator: ObservableObject {
 
         if !oldSwitcherState, windowSwitcherActive {
             hasMovedSinceOpen = false
-            initialHoverLocation = nil
+            initialHoverLocation = NSEvent.mouseLocation
         }
         if oldSwitcherState, !windowSwitcherActive {
+            minimizedOrHiddenOnly = false
+            excludedAppPID = nil
             panelHeightBudget = nil
         }
 
@@ -752,7 +766,7 @@ class PreviewStateCoordinator: ObservableObject {
             return false
         }
 
-        guard hypot(location.x - initialHoverLocation.x, location.y - initialHoverLocation.y) > 1 else {
+        guard hypot(location.x - initialHoverLocation.x, location.y - initialHoverLocation.y) > (windowSwitcherActive ? 12 : 1) else {
             return false
         }
 
@@ -1038,8 +1052,26 @@ class PreviewStateCoordinator: ObservableObject {
     }
 
     @MainActor
-    func applyCacheChanges(removed: [WindowInfo], added: [WindowInfo], updated: [WindowInfo]) {
-        reconcileWindowChanges(removed: removed, added: added, updated: updated)
+    func applyCacheChanges(removed: [WindowInfo], added: [WindowInfo], updated: [WindowInfo], metadataChanged: Bool = true) {
+        guard minimizedOrHiddenOnly, metadataChanged, !updated.isEmpty else {
+            reconcileWindowChanges(removed: removed, added: added, updated: updated)
+            return
+        }
+
+        // A newly minimized window can enter this scope without being new to the cache.
+        // Resolve absent candidates against the final cache so stale updates and collapsed tabs stay out.
+        var represented = Set(windows.map(PreviewWindowIdentity.init))
+        represented.formUnion(added.map(PreviewWindowIdentity.init))
+        let missing = updated.filter {
+            !$0.isWindowlessApp && ($0.isMinimized || $0.isEffectivelyHiddenForUI) && !represented.contains(PreviewWindowIdentity($0))
+        }
+        var additions = added
+        for (pid, candidates) in Dictionary(grouping: missing, by: { $0.app.processIdentifier }) {
+            let identities = Set(candidates.map(PreviewWindowIdentity.init))
+            let residents = WindowUtil.collapseNativeTabsIfNeeded(WindowUtil.readCachedWindows(for: pid))
+            additions += residents.filter { identities.contains(PreviewWindowIdentity($0)) && ($0.isMinimized || $0.isEffectivelyHiddenForUI) }
+        }
+        reconcileWindowChanges(removed: removed, added: additions, updated: updated)
     }
 
     @MainActor
@@ -1066,12 +1098,17 @@ class PreviewStateCoordinator: ObservableObject {
             }
         }
 
-        if removed.isEmpty, added.isEmpty, removingIndex == nil {
+        // Reconcile the final state, not intermediate restores within the same batch.
+        let restoredSlots = minimizedOrHiddenOnly && changed ? rows.indices.filter {
+            guard let window = rows[$0] else { return false }
+            return !window.isMinimized && !window.isEffectivelyHiddenForUI
+        } : []
+        if removed.isEmpty, added.isEmpty, removingIndex == nil, restoredSlots.isEmpty {
             if changed { windows = rows.compactMap { $0 } }
             return
         }
 
-        var removalSlots: [Int] = []
+        var removalSlots = restoredSlots
         if let removingIndex, rows.indices.contains(removingIndex) { removalSlots.append(removingIndex) }
         if !removed.isEmpty {
             let byAX = Dictionary(grouping: rows.indices, by: { rows[$0]!.axElement })
@@ -1089,7 +1126,7 @@ class PreviewStateCoordinator: ObservableObject {
             rows[slot] = nil
             appCounts[window.app.processIdentifier, default: 0] -= 1
             var placeholderSlot: Int?
-            if windowSwitcherActive, Defaults[.showWindowlessAppsInSwitcher], !window.isWindowlessApp,
+            if windowSwitcherActive, !minimizedOrHiddenOnly, Defaults[.showWindowlessAppsInSwitcher], !window.isWindowlessApp,
                appCounts[window.app.processIdentifier] == 0,
                let placeholder = WindowUtil.windowlessEntryIfEligible(for: window.app, existingWindows: rows.compactMap { $0 }),
                activeSpaceMembers == nil
@@ -1117,6 +1154,8 @@ class PreviewStateCoordinator: ObservableObject {
             }, uniquingKeysWith: { first, _ in first })
             for fresh in added {
                 guard isKeybindSessionActive || fresh.app.processIdentifier == originalPID else { continue }
+                if fresh.app.processIdentifier == excludedAppPID { continue }
+                if minimizedOrHiddenOnly, fresh.isWindowlessApp || (!fresh.isMinimized && !fresh.isEffectivelyHiddenForUI) { continue }
                 if let activeSpaceMembers,
                    fresh.isWindowlessApp || !activeSpaceMembers.contains(PreviewWindowIdentity(fresh)) { continue }
                 if let index = placeholders.removeValue(forKey: fresh.app.processIdentifier), let placeholder = rows[index] {
@@ -1792,6 +1831,7 @@ class PreviewStateCoordinator: ObservableObject {
         dockPosition: DockPosition,
         bestGuessMonitor: NSScreen,
         startOnSecondWindow: Bool = Defaults[.useClassicWindowOrdering],
+        includesActiveWindow: Bool = true,
         startUnfocused: Bool = false,
         startsOnLastWindow: Bool = false
     ) {
@@ -1802,13 +1842,13 @@ class PreviewStateCoordinator: ObservableObject {
         if startUnfocused {
             setIndex(to: -1, shouldScroll: false, source: .programmatic)
         } else if !windows.isEmpty {
-            if startsOnLastWindow {
-                setIndex(to: windows.count - 1, source: .keyboard)
-            } else if startOnSecondWindow, windows.count >= 2 {
-                setIndex(to: 1, shouldScroll: false, source: .keyboard)
-            } else {
-                setIndex(to: 0, shouldScroll: false, source: .keyboard)
-            }
+            let index = SwitcherInitialSelection.initialIndex(
+                windowCount: windows.count,
+                useClassicWindowOrdering: startOnSecondWindow,
+                startsOnLastWindow: startsOnLastWindow,
+                includesActiveWindow: includesActiveWindow
+            )
+            setIndex(to: index, shouldScroll: startsOnLastWindow, source: .keyboard)
         } else {
             setIndex(to: -1, shouldScroll: false, source: .programmatic)
         }

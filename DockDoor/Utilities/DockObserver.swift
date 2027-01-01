@@ -70,6 +70,8 @@ enum DockClickOverridePolicy {
     {
         guard windowCount > 0 else { return false }
         switch action {
+        case .showPreviews:
+            return false
         case .cycleWindows:
             return isFrontmost && !isHidden && windowCount > 1
         case .hide:
@@ -81,13 +83,14 @@ enum DockClickOverridePolicy {
 }
 
 final class DockObserver {
-    private final class CycleClickTracker {
+    private final class DockClickTracker {
         struct Press {
             let processIdentifier: pid_t
             let event: CGEvent
         }
 
         var press: Press?
+        var previewPress: CGEvent?
 
         func begin(app: NSRunningApplication, event: CGEvent) -> Bool {
             guard let copy = event.copy() else { return false }
@@ -103,11 +106,11 @@ final class DockObserver {
 
     private final class EventTapContext {
         weak var observer: DockObserver?
-        let cycleClicks: CycleClickTracker?
+        let clickTracker: DockClickTracker?
 
-        init(observer: DockObserver, cycleClicks: CycleClickTracker?) {
+        init(observer: DockObserver, clickTracker: DockClickTracker?) {
             self.observer = observer
-            self.cycleClicks = cycleClicks
+            self.clickTracker = clickTracker
         }
     }
 
@@ -182,8 +185,8 @@ final class DockObserver {
     private var eventTap: CFMachPort?
     private var eventTapRunLoopSource: CFRunLoopSource?
     private var eventTapContext: EventTapContext?
-    private var eventTapHandlesWindowCycling = false
     private var dockClickSettingsObserver: Defaults.Observation?
+    private var eventTapMask: CGEventMask?
 
     // Dock click behavior state
     private struct DockClickState {
@@ -264,12 +267,8 @@ final class DockObserver {
         setupSelectedDockItemObserver()
         startHealthCheckTimer()
         enableDockClickDetection()
-        dockClickSettingsObserver = Defaults.observe(keys: .shouldHideOnDockItemClick, .dockClickAction, options: []) { [weak self] in
-            DispatchQueue.main.async { [weak self] in
-                guard let self, eventTapHandlesWindowCycling != windowCyclingEnabled else { return }
-                removeEventTap()
-                setupEventTap()
-            }
+        dockClickSettingsObserver = Defaults.observe(keys: .shouldHideOnDockItemClick, .dockClickAction, .enableDockPreviews, .dockPreviewActivationMode, options: []) { [weak self] in
+            DispatchQueue.main.async { [weak self] in self?.updateEventTap() }
         }
     }
 
@@ -508,6 +507,32 @@ final class DockObserver {
         )
     }
 
+    private static func previewInstances(of app: NSRunningApplication) -> [NSRunningApplication] {
+        Defaults[.groupAppInstancesInDock] ? LauncherShortcutResolver.siblingInstances(of: app) : [app]
+    }
+
+    private static func previewableWindows(from cachedWindows: [WindowInfo], mouseLocation: CGPoint) -> [WindowInfo] {
+        var windows = WindowUtil.collapseNativeTabsIfNeeded(cachedWindows)
+
+        if WindowFetchContext.dockPreview.shouldIgnoreAppsWithSingleWindow, windows.count <= 1 {
+            windows = []
+        }
+
+        if Defaults[.showWindowsFromCurrentSpaceOnly], !windows.isEmpty {
+            windows = WindowUtil.filterWindowsByCurrentSpace(windows)
+        }
+
+        if Defaults[.showWindowsFromCurrentMonitorOnly], !windows.isEmpty {
+            windows = WindowUtil.filterWindowsByCurrentMonitor(windows, mouseLocation: mouseLocation)
+        }
+
+        if !Defaults[.includeHiddenWindowsInDockPreview] {
+            windows = windows.filter { !$0.isHidden && !$0.isMinimized }
+        }
+
+        return windows
+    }
+
     @MainActor
     private func showPreviewForHoveredDockApp(mouseLocation currentMouseLocation: CGPoint, overrideDelay: Bool, refreshLogContext: String) {
         guard previewCoordinator.canPresentPreviews, !previewCoordinator.selectionKeepsPreviewsOpen else { return }
@@ -566,10 +591,7 @@ final class DockObserver {
             localizedName: currentApp.localizedName
         )
 
-        // Build list of apps to fetch windows from
-        let appsToFetchWindowsFrom: [NSRunningApplication] = Defaults[.groupAppInstancesInDock]
-            ? LauncherShortcutResolver.siblingInstances(of: currentApp)
-            : [currentApp]
+        let appsToFetchWindowsFrom = Self.previewInstances(of: currentApp)
 
         guard !appsToFetchWindowsFrom.isEmpty else { return }
 
@@ -577,26 +599,10 @@ final class DockObserver {
         for appInstance in appsToFetchWindowsFrom {
             cachedWindows.append(contentsOf: WindowUtil.readCachedWindows(for: appInstance.processIdentifier))
         }
-        cachedWindows = WindowUtil.collapseNativeTabsIfNeeded(cachedWindows)
 
         HangDiagnostics.record("dock cache ready pid=\(currentApp.processIdentifier) windows=\(cachedWindows.count)")
 
-        if WindowFetchContext.dockPreview.shouldIgnoreAppsWithSingleWindow, cachedWindows.count == 1 {
-            cachedWindows = []
-        }
-
-        // Filter cached windows by current space before showing preview
-        if Defaults[.showWindowsFromCurrentSpaceOnly], !cachedWindows.isEmpty {
-            cachedWindows = WindowUtil.filterWindowsByCurrentSpace(cachedWindows)
-        }
-
-        if Defaults[.showWindowsFromCurrentMonitorOnly], !cachedWindows.isEmpty {
-            cachedWindows = WindowUtil.filterWindowsByCurrentMonitor(cachedWindows, mouseLocation: currentMouseLocation)
-        }
-
-        if !Defaults[.includeHiddenWindowsInDockPreview] {
-            cachedWindows = cachedWindows.filter { !$0.isHidden && !$0.isMinimized }
-        }
+        cachedWindows = Self.previewableWindows(from: cachedWindows, mouseLocation: currentMouseLocation)
 
         let mouseScreen = NSScreen.screenFromQuartzPoint(currentMouseLocation)
         let convertedMouseLocation = DockObserver.nsPointFromCGPoint(currentMouseLocation, forScreen: mouseScreen)
@@ -1012,10 +1018,18 @@ final class DockObserver {
         eventTap = nil
         eventTapRunLoopSource = nil
         eventTapContext = nil
+        eventTapMask = nil
+    }
+
+    func updateEventTap() {
+        guard eventTapMask != requiredEventMask else { return }
+        removeEventTap()
+        setupEventTap()
     }
 
     static let dockProximityBand: CGFloat = 220
     private static let dockItemHoverSlop: CGFloat = 8
+    private static let dockItemDragThreshold: CGFloat = 4
 
     func isPointNearDock(_ point: CGPoint, band: CGFloat = DockObserver.dockProximityBand) -> Bool {
         let position = DockUtils.getDockPosition()
@@ -1049,15 +1063,12 @@ final class DockObserver {
         }
     }
 
-    private func setupEventTap() {
-        guard eventTap == nil, DockObserver.canPostEvents else { return }
-        let cycleClicks = windowCyclingEnabled ? CycleClickTracker() : nil
-        let context = EventTapContext(observer: self, cycleClicks: cycleClicks)
+    private var requiredEventMask: CGEventMask {
         var eventMask: CGEventMask = (1 << CGEventType.leftMouseDown.rawValue) |
             (1 << CGEventType.rightMouseDown.rawValue) |
             (1 << CGEventType.otherMouseDown.rawValue)
 
-        if cycleClicks != nil {
+        if windowCyclingEnabled || Self.dockClickShowsPreviews {
             eventMask |= (1 << CGEventType.leftMouseUp.rawValue) |
                 (1 << CGEventType.leftMouseDragged.rawValue)
         }
@@ -1065,6 +1076,15 @@ final class DockObserver {
         if Defaults[.enableDockScrollGesture] || Defaults[.enableTitleBarScrollGesture] {
             eventMask |= (1 << CGEventType.scrollWheel.rawValue)
         }
+
+        return eventMask
+    }
+
+    private func setupEventTap() {
+        guard eventTap == nil, DockObserver.canPostEvents else { return }
+        let eventMask = requiredEventMask
+        let tracksClicks = eventMask & (1 << CGEventType.leftMouseUp.rawValue) != 0
+        let context = EventTapContext(observer: self, clickTracker: tracksClicks ? DockClickTracker() : nil)
 
         guard let eventTap = CGEvent.tapCreate(
             tap: .cghidEventTap,
@@ -1075,7 +1095,7 @@ final class DockObserver {
                 guard let refcon else { return Unmanaged.passUnretained(event) }
                 let context = Unmanaged<EventTapContext>.fromOpaque(refcon).takeUnretainedValue()
                 guard let observer = context.observer else { return Unmanaged.passUnretained(event) }
-                return observer.eventTapCallback(proxy: proxy, type: type, event: event, cycleClicks: context.cycleClicks)
+                return observer.eventTapCallback(proxy: proxy, type: type, event: event, clickTracker: context.clickTracker)
             },
             userInfo: Unmanaged.passUnretained(context).toOpaque()
         ) else {
@@ -1089,31 +1109,37 @@ final class DockObserver {
         self.eventTap = eventTap
         eventTapContext = context
         eventTapRunLoopSource = runLoopSource
-        eventTapHandlesWindowCycling = cycleClicks != nil
+        eventTapMask = eventMask
     }
 
     private var windowCyclingEnabled: Bool {
-        Defaults[.shouldHideOnDockItemClick] && Defaults[.dockClickAction] == .cycleWindows
+        Defaults[.shouldHideOnDockItemClick] && Defaults[.dockClickAction] == .cycleWindows && !Self.dockClickShowsPreviews
     }
 
-    private func eventTapCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, cycleClicks: CycleClickTracker?) -> Unmanaged<CGEvent>? {
+    private func eventTapCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, clickTracker: DockClickTracker?) -> Unmanaged<CGEvent>? {
         if let passthrough = reEnableIfNeeded(tap: eventTap, type: type, event: event) {
-            cycleClicks?.press = nil
+            clickTracker?.press = nil
+            clickTracker?.previewPress = nil
             return passthrough
         }
 
+        if type == .leftMouseUp || type == .leftMouseDragged, let clickTracker, let press = clickTracker.previewPress {
+            return continueHeldDockClick(proxy: proxy, type: type, event: event, tracker: clickTracker, mouseDown: press)
+        }
+
         if type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown {
+            clickTracker?.previewPress = nil
             instanceOrdering.cancelPendingClick()
         }
 
         if type == .leftMouseDragged {
             // Restore the withheld press before the first drag, without re-entering this tap.
-            cycleClicks?.takePress()?.event.tapPostEvent(proxy)
+            clickTracker?.takePress()?.event.tapPostEvent(proxy)
             return Unmanaged.passUnretained(event)
         }
 
         if type == .leftMouseUp {
-            guard let press = cycleClicks?.takePress() else { return Unmanaged.passUnretained(event) }
+            guard let press = clickTracker?.takePress() else { return Unmanaged.passUnretained(event) }
             if windowCyclingEnabled,
                !previewCoordinator.containsQuartzPoint(event.location),
                isPointNearDock(event.location),
@@ -1138,7 +1164,7 @@ final class DockObserver {
         }
 
         if type == .leftMouseDown {
-            cycleClicks?.press = nil
+            clickTracker?.press = nil
             let snapshot = previewCoordinator.tapSnapshot
             if snapshot.hasCheckedWindows, !snapshot.isWindowSwitcherActive {
                 let clickLocation = NSEvent.mouseLocation
@@ -1188,6 +1214,13 @@ final class DockObserver {
             return nil
         }
 
+        if type == .leftMouseDown, let clickTracker, clickShouldShowPreviews(event: event, appUnderMouse: appUnderMouse),
+           let mouseDown = event.copy()
+        {
+            clickTracker.previewPress = mouseDown
+            return nil
+        }
+
         if case let .unresolvedInstance(bundleIdentifier, _) = appUnderMouse.status,
            type == .leftMouseDown, modifierFlagsExactlyMatch(event.flags, []),
            let item = appUnderMouse.dockItemElement
@@ -1210,7 +1243,7 @@ final class DockObserver {
                 if windowCyclingEnabled,
                    app.bundleIdentifier != Bundle.main.bundleIdentifier,
                    canCycleWindows(of: app),
-                   cycleClicks?.begin(app: app, event: event) == true
+                   clickTracker?.begin(app: app, event: event) == true
                 {
                     DispatchQueue.main.async { [weak self] in
                         guard let self else { return }
@@ -1244,7 +1277,7 @@ final class DockObserver {
         }
 
         let shouldActivate = switch Defaults[.dockPreviewActivationMode] {
-        case .hover:
+        case .hover, .click:
             false
         case .middleClick:
             type == .otherMouseDown &&
@@ -1297,6 +1330,63 @@ final class DockObserver {
         return true
     }
 
+    private static var dockClickShowsPreviews: Bool {
+        guard Defaults[.enableDockPreviews] else { return false }
+        return switch Defaults[.dockPreviewActivationMode] {
+        case .hover: Defaults[.shouldHideOnDockItemClick] && Defaults[.dockClickAction] == .showPreviews
+        case .click: true
+        case .middleClick, .modifierClick: false
+        }
+    }
+
+    private func clickShouldShowPreviews(event: CGEvent, appUnderMouse: ApplicationReturnType) -> Bool {
+        guard Self.dockClickShowsPreviews,
+              !previewCoordinator.tapSnapshot.isWindowSwitcherActive,
+              modifierFlagsExactlyMatch(event.flags, [])
+        else { return false }
+
+        if Defaults[.dockPreviewActivationMode] == .click, Defaults[.enableFolderWidget],
+           let folderItem = getHoveredFolderDockItem(), isPointOverDockItem(event.location, item: folderItem.dockItemElement)
+        {
+            return FolderWidgetAuthorization.accessibleURL(for: folderItem.url) != nil
+        }
+
+        guard let app = appUnderMouse.status.resolvedApplication,
+              app.bundleIdentifier != Bundle.main.bundleIdentifier,
+              !WindowUtil.isAppFiltered(app)
+        else { return false }
+
+        let cachedWindows = Self.previewInstances(of: app).flatMap { WindowUtil.readCachedWindows(for: $0.processIdentifier) }
+        return !Self.previewableWindows(from: cachedWindows, mouseLocation: event.location).isEmpty
+    }
+
+    private func continueHeldDockClick(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, tracker: DockClickTracker, mouseDown: CGEvent) -> Unmanaged<CGEvent>? {
+        if type == .leftMouseUp {
+            tracker.previewPress = nil
+            let mouseLocation = event.location
+            Task { @MainActor [weak self] in
+                guard let self, !showHoveredFolderDockItemPreviewIfPossible(mouseLocation: mouseLocation) else { return }
+                showPreviewForHoveredDockApp(
+                    mouseLocation: mouseLocation,
+                    overrideDelay: true,
+                    refreshLogContext: "dock click"
+                )
+            }
+            return nil
+        }
+
+        let distance = hypot(event.location.x - mouseDown.location.x, event.location.y - mouseDown.location.y)
+        if distance > Self.dockItemDragThreshold {
+            tracker.previewPress = nil
+            mouseDown.tapPostEvent(proxy)
+            DispatchQueue.main.async { [weak self] in
+                self?.previewCoordinator.cancelPendingShow()
+                self?.previewCoordinator.releaseDockReveal()
+            }
+        }
+        return Unmanaged.passUnretained(event)
+    }
+
     private func canShowSpecialPreview(forNotRunningBundleIdentifier bundleIdentifier: String) -> Bool {
         guard Defaults[.showSpecialAppControls] else { return false }
 
@@ -1330,10 +1420,12 @@ final class DockObserver {
         let wasHiddenAtClickTime = app.isHidden
         let action = Defaults[.dockClickAction]
 
-        guard Defaults[.shouldHideOnDockItemClick] else { return false }
+        guard Defaults[.shouldHideOnDockItemClick], Defaults[.dockClickAction] != .showPreviews,
+              !(Defaults[.enableDockPreviews] && Defaults[.dockPreviewActivationMode] == .click)
+        else { return false }
 
         switch action {
-        case .cycleWindows:
+        case .cycleWindows, .showPreviews:
             return false
         case .minimize, .hide:
             break
@@ -1429,7 +1521,7 @@ final class DockObserver {
                         app.activate(options: [.activateIgnoringOtherApps])
                     }
 
-                case .cycleWindows:
+                case .cycleWindows, .showPreviews:
                     break
                 }
             }

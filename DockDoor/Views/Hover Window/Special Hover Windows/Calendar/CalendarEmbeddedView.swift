@@ -19,6 +19,7 @@ struct CalendarEmbeddedView: View {
             base: Double(previewCornerRadius),
             paddingMultiplier: Double(paddingMultiplier)
         ).card
+        let events = calendarInfo.days.flatMap(\.events)
 
         VStack(alignment: .leading, spacing: 8) {
             if isLoadingCalendar {
@@ -26,20 +27,20 @@ struct CalendarEmbeddedView: View {
             } else if currentEventAuth == .denied || currentEventAuth == .restricted {
                 CalendarPermissionView(isEmbedded: true)
             } else if currentEventAuth == .authorized {
-                if !calendarInfo.events.isEmpty {
+                if !events.isEmpty {
                     VStack(alignment: .leading, spacing: CalendarLayout.embeddedEventRowSpacing) {
-                        Text("Today")
+                        Text(calendarInfo.range.localizedName)
                             .font(.caption)
                             .fontWeight(.medium)
                             .foregroundColor(.secondary)
 
                         VStack(alignment: .leading, spacing: CalendarLayout.embeddedEventRowSpacing) {
-                            ForEach(calendarInfo.events.prefix(3)) { event in
-                                CalendarEventRow(event: event, isEmbedded: true)
+                            ForEach(events.prefix(3)) { event in
+                                CalendarEventRow(event: event, isEmbedded: true, range: calendarInfo.range)
                             }
 
-                            if calendarInfo.events.count > 3 {
-                                Text("+\(calendarInfo.events.count - 3) more")
+                            if events.count > 3 {
+                                Text("+\(events.count - 3) more")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                                     .padding(.leading, 8)
@@ -47,7 +48,7 @@ struct CalendarEmbeddedView: View {
                         }
                     }
                 } else {
-                    CalendarEmptyState(isEmbedded: true)
+                    CalendarEmptyState(isEmbedded: true, range: calendarInfo.range)
                 }
             }
         }

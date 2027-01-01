@@ -130,11 +130,10 @@ enum WindowSwitcherLaunchSource: Equatable {
         Defaults[.useClassicWindowOrdering]
     }
 
-    var showsInstantly: Bool {
-        switch self {
-        case .keyboard, .trackpad: Defaults[.instantWindowSwitcher]
-        case .persistent: true
-        }
+    var openDelay: CGFloat {
+        guard self != .persistent else { return 0 }
+        let delay = Defaults[.windowSwitcherOpenDelay]
+        return delay.isFinite ? min(1, max(0, delay)) : Defaults.Keys.windowSwitcherOpenDelay.defaultValue
     }
 
     var focusesSearchOnOpen: Bool {
@@ -283,7 +282,7 @@ private class WindowSwitchingCoordinator {
             // Navigation cancels swipe release without creating a held-modifier session.
             if launchSource == .keyboard { takeKeyboardOwnership() }
             coordinator.hasMovedSinceOpen = false
-            coordinator.initialHoverLocation = nil
+            coordinator.initialHoverLocation = NSEvent.mouseLocation
 
             if let spaceNavigation {
                 navigateSpaces(previewCoordinator: previewCoordinator, request: spaceNavigation)
@@ -292,6 +291,8 @@ private class WindowSwitchingCoordinator {
             } else {
                 coordinator.cycleForward()
             }
+            // Wake the delayed render; session identity still guards dismissal and replacement.
+            if isModifierPressed, !previewCoordinator.isVisible { uiRenderingTask?.cancel() }
             return true
         } else if isModifierPressed {
             if launchSource == .trackpad { coordinator.clearCheckedWindows(resetOwnership: true) }
@@ -345,8 +346,9 @@ private class WindowSwitchingCoordinator {
         if needsRender {
             let currentMouseLocation = DockObserver.getMousePosition()
             uiRenderingTask = Task { @MainActor in
-                if !launchSource.showsInstantly {
-                    try? await Task.sleep(nanoseconds: 100_000_000)
+                let delay = launchSource.openDelay
+                if delay > 0 {
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 }
                 await renderWindowSwitcherUI(
                     previewCoordinator: previewCoordinator,
@@ -447,6 +449,10 @@ private class WindowSwitchingCoordinator {
         let dockPosition = DockUtils.getDockPosition()
 
         let windows = buildSwitcherWindows(mode: mode)
+        if windows.isEmpty, mode == .minimizedOrHiddenOnly, !Defaults[.enableSpacesBar] {
+            scheduleWindowRefresh(previewCoordinator: previewCoordinator, mode: mode, dockPosition: dockPosition, targetScreen: targetScreen, sessionId: sessionId)
+            return false
+        }
 
         HangDiagnostics.record("switcher cache ready mode=\(mode.rawValue) windows=\(windows.count)")
 
@@ -456,6 +462,7 @@ private class WindowSwitchingCoordinator {
             dockPosition: dockPosition,
             bestGuessMonitor: targetScreen,
             startOnSecondWindow: launchSource.startsOnSecondWindow,
+            includesActiveWindow: mode.includesActiveWindow,
             startUnfocused: startsUnfocused,
             startsOnLastWindow: opensBackward && launchSource.startsOnSecondWindow && Defaults[.startOnLastWindowWhenOpeningBackward]
         )
@@ -480,8 +487,9 @@ private class WindowSwitchingCoordinator {
 
         uiRenderingTask?.cancel()
         uiRenderingTask = Task { @MainActor in
-            if !launchSource.showsInstantly {
-                try? await Task.sleep(nanoseconds: 100_000_000)
+            let delay = launchSource.openDelay
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             }
             await renderWindowSwitcherUI(
                 previewCoordinator: previewCoordinator,
@@ -520,8 +528,13 @@ private class WindowSwitchingCoordinator {
         sourceWindows: [WindowInfo]? = nil,
         groupByApp: Bool = true
     ) -> [WindowInfo] {
+        let excludesActiveApp = mode.excludesActiveApp()
         var windows: [WindowInfo]
-        if spaceMembers != nil {
+        if mode == .minimizedOrHiddenOnly {
+            let source = sourceWindows ?? WindowUtil.getAllWindowsIgnoringSwitcherFilters()
+            windows = (spaceMembers == nil ? WindowUtil.collapseNativeTabsIfNeeded(source) : source)
+                .filter { $0.isMinimized || $0.isEffectivelyHiddenForUI }
+        } else if spaceMembers != nil {
             // The shared Space model has already resolved native-tab representatives.
             windows = sourceWindows ?? WindowUtil.getAllWindowsIgnoringSwitcherFilters()
             if !Defaults[.includeHiddenWindowsInSwitcher] {
@@ -552,9 +565,11 @@ private class WindowSwitchingCoordinator {
         let filterByApp = isActiveAppMode(mode)
         if filterByApp {
             windows = WindowUtil.getWindowsForFrontmostApp(from: windows)
+        } else if excludesActiveApp {
+            windows = WindowUtil.getWindowsExcludingFrontmostApp(from: windows)
         }
 
-        if !Defaults[.includeHiddenWindowsInSwitcher] {
+        if mode != .minimizedOrHiddenOnly, !Defaults[.includeHiddenWindowsInSwitcher] {
             windows = windows.filter { !$0.isHidden && !$0.isMinimized }
         }
 
@@ -572,8 +587,9 @@ private class WindowSwitchingCoordinator {
             && (mode == .currentMonitorOnly || mode == .currentMonitorCurrentSpace))
             || (Defaults[.excludeWindowlessAppsFromCurrentSpaceSwitcherScopes]
                 && (mode == .currentSpaceOnly || mode == .currentMonitorCurrentSpace))
-        if spaceMembers == nil, !filterByApp, Defaults[.showWindowlessAppsInSwitcher], !excludesWindowlessApps {
-            windows.append(contentsOf: WindowUtil.getWindowlessRunningApps(existingWindows: windowsForWindowlessDetection))
+        if mode != .minimizedOrHiddenOnly, spaceMembers == nil, !filterByApp, Defaults[.showWindowlessAppsInSwitcher], !excludesWindowlessApps {
+            let placeholders = WindowUtil.getWindowlessRunningApps(existingWindows: windowsForWindowlessDetection)
+            windows.append(contentsOf: excludesActiveApp ? WindowUtil.getWindowsExcludingFrontmostApp(from: placeholders) : placeholders)
         }
 
         return windows
@@ -582,6 +598,7 @@ private class WindowSwitchingCoordinator {
     @MainActor
     private func installSpaceFilter(previewCoordinator: SharedPreviewWindowCoordinator, mode: SwitcherInvocationMode, screen: NSScreen, dockPosition: DockPosition) {
         let coordinator = previewCoordinator.windowSwitcherCoordinator
+        coordinator.setSwitcherScope(mode)
         guard Defaults[.enableSpacesBar] else { coordinator.onSpaceFilterChanged = nil; return }
         let session = currentSessionId
         var preparedKey: FilterPreparationKey?
@@ -593,7 +610,7 @@ private class WindowSwitchingCoordinator {
             guard coordinator.windowSwitcherActive else { return }
             let snapshot = WindowUtil.readSwitcherCacheSnapshot()
             let policy = [
-                Defaults[.includeHiddenWindowsInSwitcher], Defaults[.limitSwitcherToFrontmostApp],
+                Defaults[.includeHiddenWindowsInSwitcher], Defaults[.limitSwitcherToFrontmostApp], mode.excludesActiveApp(),
                 Defaults[.showWindowsFromCurrentSpaceOnlyInSwitcher], Defaults[.showWindowsFromCurrentMonitorOnlyInSwitcher],
                 Defaults[.showWindowlessAppsInSwitcher], Defaults[.excludeWindowlessAppsFromCurrentMonitorSwitcherScopes],
                 Defaults[.excludeWindowlessAppsFromCurrentSpaceSwitcherScopes], Defaults[.collapseNativeTabsIntoSingleWindow],
@@ -605,7 +622,7 @@ private class WindowSwitchingCoordinator {
                 revision: snapshot.revision,
                 sortOrder: Defaults[.windowSwitcherSortOrder], groupedApps: Defaults[.groupedAppsInSwitcher],
                 appFilters: Defaults[.appNameFilters], policy: policy,
-                frontmostPID: isActiveAppMode(mode) ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil,
+                frontmostPID: isActiveAppMode(mode) || mode.excludesActiveApp() ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil,
                 monitor: usesMonitor ? NSScreen.screenFromQuartzPoint(DockObserver.getMousePosition()).uniqueIdentifier() : nil,
                 runningApps: Defaults[.showWindowlessAppsInSwitcher] ? Set(NSWorkspace.shared.runningApplications.map(\.processIdentifier)) : []
             )
@@ -887,7 +904,7 @@ private final class PreviewActionKeyPressState {
     }
 }
 
-class KeybindHelper {
+class KeybindHelper: ToggleableFeature {
     private enum ModifierDoubleTapAction {
         case openPersistentSwitcher(SwitcherInvocationMode)
         case openHeldSwitcher(UserKeyBind, SwitcherInvocationMode)
@@ -962,13 +979,28 @@ class KeybindHelper {
         }
         setupEventTap()
         startMonitoring()
-        if Defaults[.enableWindowSwitcher], Defaults[.enableTrackpadSwitcherSwipe] {
+        updateTrackpadSwipe()
+    }
+
+    func updateTrackpadSwipe() {
+        let isEnabled = Defaults[.enableWindowSwitcher] && Defaults[.enableTrackpadSwitcherSwipe]
+        if isEnabled, trackpadSwipeTrigger == nil {
             trackpadSwipeTrigger = TrackpadSwipeTrigger(isSwitcherActive: { [weak previewCoordinator] in
                 previewCoordinator?.tapSnapshot.isKeybindSessionActive == true
             }) { [weak self] event in
                 self?.handleTrackpadSwipe(event)
             }
+        } else if !isEnabled {
+            trackpadSwipeTrigger?.stop()
+            trackpadSwipeTrigger = nil
         }
+    }
+
+    func stop() {
+        cleanup()
+        trackpadSwipeTrigger?.stop()
+        trackpadSwipeTrigger = nil
+        EventTapThread.shared.releaseAfterPendingCallbacks(self)
     }
 
     func reset() {
@@ -1754,11 +1786,12 @@ class KeybindHelper {
         let windows = windowSwitchingCoordinator.eligibleRealWindows(mode: mode)
             .filter { !$0.app.isTerminated }
 
-        guard windows.count >= 2 else {
+        let targetIndex = mode.includesActiveWindow ? 1 : 0
+        guard windows.indices.contains(targetIndex) else {
             NSSound.beep()
             return
         }
-        let target = windows[1]
+        let target = windows[targetIndex]
 
         switcherSessionActive = false
         windowSwitchingCoordinator.cancelSwitching(previewCoordinator: previewCoordinator)
@@ -2478,7 +2511,8 @@ class KeybindHelper {
         coordinator.panelHeightBudget = strip.map { CmdTabSearchLayout.heightBudget(in: visibleFrame, stripTop: $0.maxY) }
 
         coordinator.setShowing(.windowSwitcher, toState: true)
-        coordinator.initializeForWindowSwitcher(with: windows, dockPosition: .cmdTab, bestGuessMonitor: screen)
+        coordinator.setSwitcherScope(.allWindows)
+        coordinator.initializeForWindowSwitcher(with: windows, dockPosition: .cmdTab, bestGuessMonitor: screen, includesActiveWindow: SwitcherInvocationMode.allWindows.includesActiveWindow)
         if let pid = DockObserver.activeInstance?.selectedCmdTabPID() {
             DockObserver.activeInstance?.cmdTabSelection.markInSync(with: pid)
             coordinator.setIndex(to: coordinator.firstSearchIndex(forPID: pid) ?? -1)

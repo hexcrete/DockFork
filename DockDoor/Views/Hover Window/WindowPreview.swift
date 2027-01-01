@@ -976,6 +976,7 @@ struct PreviewAppearanceSettings: Equatable {
     let showAppIconBadges: Bool
     let showCompactAppIconBadges: Bool
     let appIconBadgeScale: CGFloat
+    let showAppName: Bool
     let showWindowTitle: Bool
     let windowTitleVisibility: WindowTitleVisibility
     let controlPosition: WindowSwitcherControlPosition
@@ -1005,9 +1006,11 @@ struct PreviewAppearanceSettings: Equatable {
     let livePreviewQuality: LivePreviewQuality
     let livePreviewFrameRate: LivePreviewFrameRate
     let previewWidth: CGFloat
-    let compactModeWidth: CGFloat
     let compactModeTitleFormat: CompactModeTitleFormat
     let compactModeItemSize: CompactModeItemSize
+    let compactModeWidth: CGFloat
+    let compactModeRowSpacing: CGFloat
+    let compactModeHideAppIcons: Bool
     let compactModeHideTrafficLights: Bool
     let spaceNumberIndicatorPlacement: WindowStateIndicatorPlacement
     var showSpaceNumberIndicator: Bool { spaceNumberIndicatorPlacement == .nextToTrafficLightButtons }
@@ -1106,7 +1109,7 @@ struct PreviewAppearanceSettings: Equatable {
             .trafficLightButtonsVisibility, .switcherTrafficLightButtonsVisibility, .cmdTabTrafficLightButtonsVisibility,
             .enabledTrafficLightButtons, .switcherEnabledTrafficLightButtons, .cmdTabEnabledTrafficLightButtons,
             .useMonochromeTrafficLights, .switcherUseMonochromeTrafficLights, .cmdTabUseMonochromeTrafficLights,
-            .switcherShowAppHeader,
+            .switcherShowAppHeader, .switcherShowAppName,
             .switcherShowAppIconBadges, .switcherShowCompactAppIconBadges, .switcherAppIconBadgeScale,
             .showWindowTitle, .switcherShowWindowTitle, .cmdTabShowWindowTitle,
             .windowTitleVisibility, .switcherWindowTitleVisibility, .cmdTabWindowTitleVisibility,
@@ -1132,7 +1135,7 @@ struct PreviewAppearanceSettings: Equatable {
             .showActiveWindowBorder, .activeAppIndicatorColor, .showAnimations, .trafficLightTransitionDuration, .globalPaddingMultiplier,
             .uniformCardRadius, .previewCornerRadius,
             .windowTitleFontSize, .windowStateIndicatorFontSize, .switcherAppIconSize, .trafficLightButtonScale,
-            .previewWidth, .compactModeWidth, .compactModeTitleFormat, .compactModeItemSize, .compactModeHideTrafficLights,
+            .previewWidth, .compactModeWidth, .compactModeRowSpacing, .compactModeHideAppIcons, .compactModeTitleFormat, .compactModeItemSize, .compactModeHideTrafficLights,
             .showFullSizeWindowlessDockPreviews, .showFullSizeWindowlessCmdTabPreviews,
             .showWindowlessAppQuitButton, .titleOverflowStyle,
         ]
@@ -1167,6 +1170,7 @@ struct PreviewAppearanceSettings: Equatable {
             showAppIconBadges: windowSwitcherActive && Defaults[.switcherShowAppIconBadges],
             showCompactAppIconBadges: windowSwitcherActive && Defaults[.switcherShowCompactAppIconBadges],
             appIconBadgeScale: Defaults[.switcherAppIconBadgeScale],
+            showAppName: windowSwitcherActive ? Defaults[.switcherShowAppName] : true,
             showWindowTitle: pick(.showWindowTitle, switcher: .switcherShowWindowTitle, cmdTab: .cmdTabShowWindowTitle),
             windowTitleVisibility: pick(.windowTitleVisibility, switcher: .switcherWindowTitleVisibility, cmdTab: .cmdTabWindowTitleVisibility),
             controlPosition: pick(.dockPreviewControlPosition, switcher: .windowSwitcherControlPosition, cmdTab: .cmdTabControlPosition),
@@ -1196,9 +1200,11 @@ struct PreviewAppearanceSettings: Equatable {
             livePreviewQuality: pick(.dockLivePreviewQuality, switcher: .windowSwitcherLivePreviewQuality),
             livePreviewFrameRate: pick(.dockLivePreviewFrameRate, switcher: .windowSwitcherLivePreviewFrameRate),
             previewWidth: Defaults[.previewWidth],
-            compactModeWidth: Defaults[.compactModeWidth],
             compactModeTitleFormat: Defaults[.compactModeTitleFormat],
             compactModeItemSize: Defaults[.compactModeItemSize],
+            compactModeWidth: Defaults[.compactModeWidth] > 0 ? Defaults[.compactModeWidth] : Defaults[.previewWidth],
+            compactModeRowSpacing: Defaults[.compactModeRowSpacing],
+            compactModeHideAppIcons: !windowSwitcherActive && Defaults[.compactModeHideAppIcons],
             compactModeHideTrafficLights: Defaults[.compactModeHideTrafficLights],
             spaceNumberIndicatorPlacement: pick(.dockPreviewSpaceNumberIndicatorPlacement, switcher: .switcherSpaceNumberIndicatorPlacement, cmdTab: .cmdTabSpaceNumberIndicatorPlacement),
             enableSpaceIndicatorWindowMoving: Defaults[.enableSpaceIndicatorWindowMoving],
@@ -1337,6 +1343,25 @@ struct WindowTitlePresentation: Equatable {
         let isVisible = hasTitle && (visibility == .alwaysVisible || isHighlighted)
         let reservesSpace = hasTitle
         return Self(isVisible: isVisible, reservesSpace: reservesSpace)
+    }
+}
+
+struct SwitcherHeaderPresentation: Equatable {
+    let showsAppName: Bool
+    let showsWindowTitle: Bool
+
+    static func resolve(
+        title: String?,
+        appName: String?,
+        isTitleVisible: Bool,
+        showAppName: Bool,
+        showAppIconOnly: Bool
+    ) -> Self {
+        let showsWindowTitle = isTitleVisible && title?.isEmpty == false && title != appName
+        return Self(
+            showsAppName: showAppName ? !showAppIconOnly : !showsWindowTitle,
+            showsWindowTitle: showsWindowTitle
+        )
     }
 }
 
@@ -1925,17 +1950,18 @@ struct WindowPreview: View, Equatable {
             stateLabelHeight: 17
         )
         let windowTitle = windowInfo.isWindowlessApp ? previewTitle : windowInfo.windowName
-        let hasWindowTitleLabel = shouldShowWindowTitle &&
-            windowTitle?.isEmpty == false &&
-            windowTitle != windowInfo.app.localizedName
-        let appIconSize = appearance.resolvedSwitcherAppIconSize(windowTitleIsVisible: shouldShowWindowTitle)
+        let header = SwitcherHeaderPresentation.resolve(
+            title: windowTitle, appName: windowInfo.app.localizedName, isTitleVisible: shouldShowWindowTitle,
+            showAppName: appearance.showAppName, showAppIconOnly: showAppIconOnly
+        )
+        let appIconSize = appearance.resolvedSwitcherAppIconSize(windowTitleIsVisible: shouldShowWindowTitle && appearance.showAppName)
         let configuredWindowTitle = appearance.showWindowTitle &&
             windowTitle?.isEmpty == false &&
             windowTitle != windowInfo.app.localizedName
-        let labelsHeight = showAppIconOnly
-            ? 0
-            : WindowTitleFontSize.bodyLineHeight +
-            (configuredWindowTitle ? appearance.windowTitleFontSize.measuredLineHeight : 0)
+        let labelsHeight = appearance.showAppName
+            ? (showAppIconOnly ? 0 : WindowTitleFontSize.bodyLineHeight +
+                (configuredWindowTitle ? appearance.windowTitleFontSize.measuredLineHeight : 0))
+            : appearance.windowTitleFontSize.measuredLineHeight
         let titleHeight = shouldShowAppHeader ? (appearance.showAppHeader ? max(appIconSize, labelsHeight) : appearance.windowTitleFontSize.measuredLineHeight) : nil
         let controlsHeight = shouldShowControls
             ? controlClusterHeight(adjacentControlHeight: configuredAdjacentHeight)
@@ -1947,18 +1973,19 @@ struct WindowPreview: View, Equatable {
         let textAlignment: TextAlignment = titleOnRight ? .trailing : .leading
         let titleAndSubtitleContent = PreviewToolbarTitle {
             VStack(alignment: titleAlignment, spacing: 0) {
-                if !showAppIconOnly, appearance.showAppHeader, stage.showsTitles {
+                if header.showsAppName, appearance.showAppHeader, stage.showsTitles {
                     titleLabel(windowInfo.app.localizedName ?? "Unknown", adaptsToAvailableWidth: true, isMeasuring: isMeasuring)
+                        .if(!appearance.showAppName) { $0.font(appearance.windowTitleFontSize.font) }
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(textAlignment)
                         .lineLimit(1)
                 }
 
-                if let windowTitle, hasWindowTitleLabel, appearance.showAppHeader, stage.showsTitles {
+                if let windowTitle, header.showsWindowTitle, appearance.showAppHeader, stage.showsTitles {
                     titleLabel(windowTitle, adaptsToAvailableWidth: true, isMeasuring: isMeasuring)
                         .if(windowInfo.isWindowlessApp) { $0.italic() }
                         .font(appearance.windowTitleFontSize.font)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(appearance.showAppName && !appearance.usesEmbeddedTitleContrastShadow ? .secondary : .primary)
                         .multilineTextAlignment(textAlignment)
                 }
             }
@@ -2049,7 +2076,7 @@ struct WindowPreview: View, Equatable {
         let titleContent = PreviewTitleCluster(iconOnRight: titleOnRight) {
             appIconContent
         } labels: {
-            if stage.showsTitles, appearance.showAppHeader, !showAppIconOnly || hasWindowTitleLabel {
+            if stage.showsTitles, appearance.showAppHeader, header.showsAppName || header.showsWindowTitle {
                 titleAndSubtitleContent
             }
         }

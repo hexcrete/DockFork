@@ -16,6 +16,8 @@ struct DockPreviewsSettingsView: View {
     @Default(.previewHoverAction) var previewHoverAction
     @Default(.keepPreviewOnHoverActivation) var keepPreviewOnHoverActivation
     @Default(.tapEquivalentInterval) var tapEquivalentInterval
+    @Default(.enableDockPreviewDragging) var enableDockPreviewDragging
+    @Default(.dockPreviewMouseFollowsFocusMode) var dockPreviewMouseFollowsFocusMode
     @Default(.shouldHideOnDockItemClick) var shouldHideOnDockItemClick
     @Default(.dockClickAction) var dockClickAction
     @Default(.enableCmdRightClickQuit) var enableCmdRightClickQuit
@@ -64,7 +66,6 @@ struct DockPreviewsSettingsView: View {
                 Toggle(isOn: $enableDockPreviews) { Text("Enable Dock Previews") }
                     .settingsSearchTarget("dockPreviews.enable")
                     .settingsAnnotation("Show window previews for Dock icons.")
-                    .onChange(of: enableDockPreviews) { _ in askUserToRestartApplication() }
             }
 
             if enableDockPreviews {
@@ -76,9 +77,21 @@ struct DockPreviewsSettingsView: View {
                 SettingsSection("Window Display") {
                     windowDisplayRows
                 }
+            }
 
-                SettingsSection("Dock Interaction") {
-                    dockInteractionRows
+            SettingsSection("Dock Interaction") {
+                if enableDockPreviews {
+                    previewTriggerRows
+                }
+                if !clickOpensPreviews {
+                    dockClickRows
+                }
+                if enableDockPreviews {
+                    previewBehaviorRows
+                }
+                dockIconRows
+                if enableDockPreviews {
+                    previewPanelRows
                 }
             }
         } pinnedHeader: {
@@ -164,9 +177,18 @@ struct DockPreviewsSettingsView: View {
 
     // MARK: - Dock Interaction
 
+    private var clickOpensPreviews: Bool {
+        enableDockPreviews && dockPreviewActivationMode == .click
+    }
+
+    private var canPreviewOnDockClick: Bool {
+        enableDockPreviews && dockPreviewActivationMode == .hover
+    }
+
     private var dockIconClickChoice: Binding<DockIconClickChoice> {
         Binding {
             guard shouldHideOnDockItemClick else { return .nothing }
+            if dockClickAction == .showPreviews, !canPreviewOnDockClick { return .nothing }
             return DockIconClickChoice(action: dockClickAction)
         } set: { choice in
             if let action = choice.action {
@@ -179,14 +201,16 @@ struct DockPreviewsSettingsView: View {
     }
 
     @ViewBuilder
-    private var dockInteractionRows: some View {
+    private var previewTriggerRows: some View {
         Picker("Dock Preview Trigger", selection: $dockPreviewActivationMode) {
             ForEach(DockPreviewActivationMode.allCases, id: \.self) {
                 Text($0.localizedName).tag($0)
             }
         }
         .settingsSearchTarget("dockPreviews.activationTrigger")
-        .settingsAnnotation("Show previews automatically on hover, or require a click trigger on the Dock icon.")
+        .settingsAnnotation(dockPreviewActivationMode == .click
+            ? "Click a Dock icon to see its windows. Apps with no open windows open as usual."
+            : "Show previews automatically on hover, or require a click trigger on the Dock icon.")
 
         if dockPreviewActivationMode == .modifierClick {
             SettingsDependentRows {
@@ -198,7 +222,10 @@ struct DockPreviewsSettingsView: View {
                 .settingsSearchTarget("dockPreviews.activationModifier")
             }
         }
+    }
 
+    @ViewBuilder
+    private var previewBehaviorRows: some View {
         Picker("Dock Preview Hover Action", selection: $previewHoverAction) {
             ForEach(PreviewHoverAction.allCases, id: \.self) { Text($0.localizedName).tag($0) }
         }
@@ -229,20 +256,6 @@ struct DockPreviewsSettingsView: View {
             }
         }
 
-        Picker("Dock Click Action", selection: dockIconClickChoice) {
-            ForEach(DockIconClickChoice.allCases) { choice in
-                Text(choice.localizedName).tag(choice)
-            }
-        }
-        .settingsSearchTarget("dockPreviews.hideOnClick")
-        .settingsAnnotation("What clicking the icon of an app that is already in front does to its windows.")
-
-        if shouldHideOnDockItemClick, dockClickAction == .cycleWindows {
-            SettingsDependentRows {
-                Toggle("Keep previews open when cycling through windows", isOn: $keepDockPreviewsOpenWhenCycling)
-                    .settingsSearchTarget("dockPreviews.keepOpenWhenCycling")
-            }
-        }
         Toggle("Enable edge auto-scroll", isOn: $enableDockPreviewEdgeAutoScroll)
             .settingsSearchTarget("dockPreviews.edgeAutoScroll")
         if enableDockPreviewEdgeAutoScroll {
@@ -252,6 +265,42 @@ struct DockPreviewsSettingsView: View {
             }
         }
         PreviewFocusFadeSettings(mode: .dock)
+
+        Toggle(isOn: $enableDockPreviewDragging) { Text("Drag previews to move windows") }
+            .settingsSearchTarget("dockPreviews.dragging")
+            .settingsAnnotation("Drop a preview anywhere on screen to move its window there. Also applies to Cmd+Tab previews.")
+
+        Picker(String(localized: "Mouse follows focus", comment: "Mouse follows focus setting label"), selection: $dockPreviewMouseFollowsFocusMode) {
+            ForEach(MouseFollowsFocusMode.allCases, id: \.self) {
+                Text($0.localizedName).tag($0)
+            }
+        }
+        .settingsSearchTarget("dockPreviews.mouseFollowsFocus")
+        .settingsAnnotation("Move the cursor to the center of a window when you click its preview.")
+    }
+
+    @ViewBuilder
+    private var dockClickRows: some View {
+        Picker("Dock Click Action", selection: dockIconClickChoice) {
+            ForEach(DockIconClickChoice.allCases.filter { canPreviewOnDockClick || $0 != .showPreviews }) { choice in
+                Text(choice.localizedName).tag(choice)
+            }
+        }
+        .settingsSearchTarget("dockPreviews.hideOnClick")
+        .settingsAnnotation(dockIconClickChoice.wrappedValue == .showPreviews
+            ? "Clicking an app's Dock icon opens its window previews instead of bringing every window forward. Apps with no open windows open as usual."
+            : "What clicking the icon of an app that is already in front does to its windows.")
+
+        if enableDockPreviews, shouldHideOnDockItemClick, dockClickAction == .cycleWindows {
+            SettingsDependentRows {
+                Toggle("Keep previews open when cycling through windows", isOn: $keepDockPreviewsOpenWhenCycling)
+                    .settingsSearchTarget("dockPreviews.keepOpenWhenCycling")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dockIconRows: some View {
         Toggle(isOn: $enableCmdRightClickQuit) { Text("CMD + Right Click on dock icon to quit app") }
             .settingsSearchTarget("dockPreviews.cmdRightClickQuit")
 
@@ -283,7 +332,10 @@ struct DockPreviewsSettingsView: View {
             }
             .settingsSearchTarget("dockPreviews.quitOnCloseExclusions")
         }
+    }
 
+    @ViewBuilder
+    private var previewPanelRows: some View {
         SettingsSliderRow(
             title: "Window Buffer from Dock (pixels)",
             value: $bufferFromDock,
@@ -440,6 +492,7 @@ private enum DockIconClickChoice: CaseIterable, Identifiable {
     case nothing
     case minimize
     case hide
+    case showPreviews
     case cycleWindows
 
     init(action: DockClickAction) {
@@ -447,6 +500,7 @@ private enum DockIconClickChoice: CaseIterable, Identifiable {
         case .minimize: self = .minimize
         case .hide: self = .hide
         case .cycleWindows: self = .cycleWindows
+        case .showPreviews: self = .showPreviews
         }
     }
 
@@ -456,6 +510,7 @@ private enum DockIconClickChoice: CaseIterable, Identifiable {
         case .minimize: .minimize
         case .hide: .hide
         case .cycleWindows: .cycleWindows
+        case .showPreviews: .showPreviews
         }
     }
 

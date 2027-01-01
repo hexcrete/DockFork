@@ -263,7 +263,7 @@ enum SettingsSearchCatalog {
             id: "dockPreviews.activationTrigger",
             title: String(localized: "Dock Preview Trigger"),
             description: String(localized: "Show previews automatically on hover, or require a click trigger on the Dock icon."),
-            keywords: ["trigger", "hover", "middle", "click", "modifier", "dock"],
+            keywords: ["trigger", "hover", "middle", "click", "modifier", "dock", "taskbar"],
             tab: "DockPreviews",
             section: String(localized: "Dock Interaction"),
             icon: "cursorarrow.click"
@@ -275,6 +275,15 @@ enum SettingsSearchCatalog {
             tab: "DockPreviews",
             section: String(localized: "Dock Interaction"),
             icon: "keyboard"
+        ),
+        SettingsSearchItem(
+            id: "dockPreviews.hideOnClick",
+            title: String(localized: "Dock Click Action"),
+            description: String(localized: "What clicking the icon of an app that is already in front does to its windows."),
+            keywords: ["hide", "click", "minimize", "preview", "taskbar"],
+            tab: "DockPreviews",
+            section: String(localized: "Dock Interaction"),
+            icon: "cursorarrow.click.2"
         ),
         SettingsSearchItem(
             id: "dockPreviews.hoverAction",
@@ -302,15 +311,23 @@ enum SettingsSearchCatalog {
             icon: "timer"
         ),
         SettingsSearchItem(
-            id: "dockPreviews.hideOnClick",
-            title: String(localized: "Dock Click Action"),
-            description: String(localized: "What clicking the icon of an app that is already in front does to its windows."),
-            keywords: ["hide", "click", "minimize"],
+            id: "dockPreviews.dragging",
+            title: String(localized: "Drag previews to move windows"),
+            description: String(localized: "Drop a preview anywhere on screen to move its window there. Also applies to Cmd+Tab previews."),
+            keywords: ["drag", "drop", "move", "reposition", "accidental", "disable"],
             tab: "DockPreviews",
             section: String(localized: "Dock Interaction"),
-            icon: "cursorarrow.click.2"
+            icon: "hand.draw"
         ),
-
+        SettingsSearchItem(
+            id: "dockPreviews.mouseFollowsFocus",
+            title: String(localized: "Mouse follows focus", comment: "Mouse follows focus setting label"),
+            description: String(localized: "Move the cursor to the center of a window when you click its preview."),
+            keywords: ["mouse", "cursor", "warp", "teleport", "focus"],
+            tab: "DockPreviews",
+            section: String(localized: "Dock Interaction"),
+            icon: "computermouse"
+        ),
         SettingsSearchItem(
             id: "dockPreviews.cmdRightClickQuit",
             title: String(localized: "CMD + Right Click on dock icon to quit app"),
@@ -367,13 +384,13 @@ enum SettingsSearchCatalog {
             icon: "uiwindow.split.2x1"
         ),
         SettingsSearchItem(
-            id: "windowSwitcher.instant",
-            title: String(localized: "Show Window Switcher instantly"),
-            description: String(localized: "May feel snappier but can cause flickering if you quickly release the key."),
-            keywords: ["instant", "fast", "speed", "flicker"],
+            id: "windowSwitcher.openDelay",
+            title: String(localized: "Window Switcher Open Delay"),
+            description: String(localized: "Lower values feel snappier but can cause flickering if you quickly release the key. Pressing the shortcut again shows the Switcher right away."),
+            keywords: ["delay", "wait", "instant", "fast", "speed", "flicker"],
             tab: "WindowSwitcher",
             section: String(localized: "Behavior"),
-            icon: "bolt"
+            icon: "timer"
         ),
         SettingsSearchItem(
             id: "windowSwitcher.releaseToSelect",
@@ -436,6 +453,15 @@ enum SettingsSearchCatalog {
             tab: "WindowSwitcher",
             section: String(localized: "Window Display"),
             icon: "app.dashed"
+        ),
+        SettingsSearchItem(
+            id: "windowSwitcher.excludeFrontmost",
+            title: String(localized: "Exclude active app"),
+            description: String(localized: "Only show windows from other applications, starting on the first one."),
+            keywords: ["frontmost", "other", "exclude", "skip"],
+            tab: "WindowSwitcher",
+            section: String(localized: "Window Display"),
+            icon: "rectangle.stack.badge.minus"
         ),
         SettingsSearchItem(
             id: "windowSwitcher.includeHidden",
@@ -1078,12 +1104,37 @@ enum SettingsSearchCatalog {
             icon: "textformat.size"
         ),
         SettingsSearchItem(
+            id: "appearance.compactWidth",
+            title: String(localized: "List Width"),
+            keywords: ["compact", "width", "size", "row", "preview"],
+            tab: "Appearance",
+            section: String(localized: "Compact Mode (Titles Only)"),
+            icon: "arrow.left.and.right"
+        ),
+        SettingsSearchItem(
+            id: "appearance.compactRowSpacing",
+            title: String(localized: "Row Spacing"),
+            keywords: ["compact", "row", "spacing", "gap"],
+            tab: "Appearance",
+            section: String(localized: "Compact Mode (Titles Only)"),
+            icon: "arrow.up.and.down"
+        ),
+        SettingsSearchItem(
             id: "appearance.compactTitleFormat",
             title: String(localized: "Title Format"),
             keywords: ["compact", "title", "format", "display"],
             tab: "Appearance",
             section: String(localized: "Compact Mode (Titles Only)"),
             icon: "textformat"
+        ),
+        SettingsSearchItem(
+            id: "appearance.compactHideAppIcons",
+            title: String(localized: "Hide App Icons"),
+            description: String(localized: "Only affects Dock previews and the Cmd+Tab overlay, where every row belongs to the same app."),
+            keywords: ["compact", "app", "icon", "hide", "row"],
+            tab: "Appearance",
+            section: String(localized: "Compact Mode (Titles Only)"),
+            icon: "app.dashed"
         ),
         // Background - additional
         SettingsSearchItem(
@@ -1250,6 +1301,15 @@ enum SettingsSearchCatalog {
             title: String(localized: "Show App Header"),
             description: String(localized: "Show app header in the window switcher."),
             keywords: ["app", "header", "name", "switcher"],
+            tab: "WindowSwitcher",
+            section: String(localized: "Window Switcher Appearance"),
+            icon: "textformat"
+        ),
+        SettingsSearchItem(
+            id: "appearance.switcherShowAppName",
+            title: String(localized: "Show App Name"),
+            description: String(localized: "When off, the app name only appears for windows without a visible title."),
+            keywords: ["app", "name", "header", "hide", "title", "switcher"],
             tab: "WindowSwitcher",
             section: String(localized: "Window Switcher Appearance"),
             icon: "textformat"
@@ -1560,6 +1620,15 @@ enum SettingsSearchCatalog {
             section: String(localized: "Window Switcher Shortcuts"),
             icon: "app.badge.checkmark"
         ),
+        SettingsSearchItem(
+            id: "gestures.blacklistOutsideFullscreen",
+            title: String(localized: "Apply blacklist even when apps are not in fullscreen"),
+            description: String(localized: "Useful for virtual machines and remote desktops, so they receive the shortcuts instead."),
+            keywords: ["fullscreen", "blacklist", "windowed", "exclude", "app", "vm", "virtual", "remote"],
+            tab: "Keybinds",
+            section: String(localized: "Fullscreen App Blacklist"),
+            icon: "macwindow"
+        ),
     ]
 
     // MARK: - Filters
@@ -1626,11 +1695,20 @@ enum SettingsSearchCatalog {
         SettingsSearchItem(
             id: "widgets.calendar",
             title: String(localized: "Calendar widget"),
-            description: String(localized: "Show today's events when hovering the Calendar Dock icon."),
+            description: String(localized: "Show your events when hovering the Calendar Dock icon."),
             keywords: ["calendar", "events", "today", "schedule"],
             tab: "Widgets",
             section: String(localized: "Widget Controls"),
             icon: "calendar"
+        ),
+        SettingsSearchItem(
+            id: "widgets.calendarRange",
+            title: String(localized: "Events to show:"),
+            description: String(localized: "Upcoming shows the next 10 events within two weeks."),
+            keywords: ["calendar", "events", "today", "upcoming", "next", "tomorrow", "appointments"],
+            tab: "Widgets",
+            section: String(localized: "Widget Controls"),
+            icon: "calendar.badge.clock"
         ),
         SettingsSearchItem(
             id: "widgets.embedded",
@@ -2367,15 +2445,6 @@ enum SettingsSearchCatalog {
             tab: "Appearance",
             section: String(localized: "General Appearance"),
             icon: "speedometer"
-        ),
-        SettingsSearchItem(
-            id: "appearance.compactModeWidth",
-            title: String(localized: "Compact Mode Width"),
-            description: String(localized: "Controls row width in compact mode so longer titles have more room."),
-            keywords: ["compact", "width", "titles", "row", "size"],
-            tab: "Appearance",
-            section: String(localized: "Compact Mode (Titles Only)"),
-            icon: "arrow.left.and.right"
         ),
         SettingsSearchItem(
             id: "appearance.dockSpaceNumberIndicator",

@@ -534,6 +534,11 @@ func unreachedCGWindowIDs(
 
 let AXMinWindowSize: CGSize = .init(width: 100, height: 100)
 
+func meetsAXMinWindowSize(_ size: CGSize?) -> Bool {
+    guard let size else { return false }
+    return size.width >= AXMinWindowSize.width && size.height >= AXMinWindowSize.height
+}
+
 func isValidCGWindowCandidate(_ id: CGWindowID, in candidates: [[String: AnyObject]]) -> Bool {
     guard let match = candidates.first(where: { desc -> Bool in
         let wid = CGWindowID((desc[kCGWindowNumber as String] as? NSNumber)?.uint32Value ?? 0)
@@ -548,7 +553,12 @@ func isValidCGWindowEntry(_ match: [String: AnyObject]) -> Bool {
     let rw = CGFloat((bounds?["Width"] as? NSNumber)?.doubleValue ?? 0)
     let rh = CGFloat((bounds?["Height"] as? NSNumber)?.doubleValue ?? 0)
     let alpha = CGFloat((match[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1.0)
-    if !WindowCandidateDiscriminator.hasUsableSize(CGSize(width: rw, height: rh)) { return false }
+    if !WindowCandidateDiscriminator.hasUsableSize(CGSize(width: rw, height: rh)) {
+        guard WindowUtil.isStageManagerEnabled,
+              let id = (match[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
+              WindowCandidateDiscriminator.hasUsableSize(SLSGetWindowBounds(id)?.size)
+        else { return false }
+    }
     if alpha <= 0.01 { return false }
     return true
 }
@@ -638,6 +648,15 @@ func isNoninteractiveUntitledDialog(_ axWindow: AXUIElement) -> Bool {
     else { return false }
 
     return true
+}
+
+/// Stage Manager keeps strip windows open but lists them at thumbnail size, and off-screen once the strip is full.
+func isStageManagerThumbnail(_ windowID: CGWindowID, cgEntry: [String: AnyObject]) -> Bool {
+    guard SLSWindowIsOrderedIn(windowID) == true,
+          let realSize = SLSGetWindowBounds(windowID)?.size,
+          let listedSize = (cgEntry[kCGWindowBounds as String] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0) })?.size
+    else { return false }
+    return listedSize.width < realSize.width && listedSize.height < realSize.height
 }
 
 // Returns the set of currently active Space IDs across all displays.
@@ -1378,7 +1397,7 @@ func shouldAcceptWindow(axWindow: AXUIElement,
 
     let isOnActiveSpace = !windowSpaces.isEmpty && !windowSpaces.isDisjoint(with: activeSpaceIDs)
     let isGhostWindow = !isOnscreen && isOnActiveSpace && !axIsMinimized && !axIsFullscreen && !app.isHidden
-    if isGhostWindow { return false }
+    if isGhostWindow { return WindowUtil.isStageManagerEnabled && isStageManagerThumbnail(windowID, cgEntry: cgEntry) }
 
     if isOnscreen || scBacked { return true }
 

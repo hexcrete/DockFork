@@ -53,7 +53,7 @@ The development snapshot includes tracked source changes but excludes untracked 
 
 ### Fork and Upstream Versions
 
-`version.json` records DockFork **0.5.1**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829. The [0.5.3 release](docs/RELEASE_NOTES_0.5.3.md) uses the package script's version override without changing the recorded fork version. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
+`version.json` records DockFork **0.5.1**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829, plus upstream main through `68e8202ffbb446b5bf2d0baa848c41988566a7b5` (includes 1.42.8 beta changes; not a new stable release). The [0.5.3 release](docs/RELEASE_NOTES_0.5.3.md) uses the package script's version override without changing the recorded fork version. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
 
 After a future merge, fetch upstream tags and select the newest published stable release contained in the merged history. Never label an unmerged release as the base or infer it from Xcode's project version. Run `ruby fork/packaging/tests/version_metadata_test.rb`. Packaging validates ancestry/tag identity and embeds version/base metadata in the isolated app and BUILD-METADATA.json for Support > Updates.
 

@@ -1,3 +1,7 @@
+## Post-1.42.7 integration
+
+Click-to-preview, live settings, Stage Manager support and Compact list options come from upstream through 68e8202f. The fork-specific work connects them to cycling, configured shortcuts, checked selections, Spaces filtering and Quick Switch. Do not propose upstream's own features back as fork additions.
+
 ## DockDoor 1.42.7 integration
 
 Upstream supplied Cmd+Tab search, initial selection choices, per-instance Dock resolution, the minimized/hidden controls switch and the permission guide. Keep DockFork-specific shortcut routing, independent indicator placement, existing Compact hover policy and scoped Space movement separate when extracting future contributions. The stable tag ends at 70ecc701. The post-tag adaptations of 057de09d, 15bd903b and 1213e694 are upstream fixes. Preserve the fork-specific cycling, shortcut ownership and grouped-instance checks when reconciling them in future merges.

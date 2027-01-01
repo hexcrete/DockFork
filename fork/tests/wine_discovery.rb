@@ -52,7 +52,8 @@ func CGGetDisplaysWithPoint(_ point: CGPoint, _ limit: UInt32, _ display: Unsafe
 func CGDisplayBounds(_ display: CGDirectDisplayID) -> CGRect { Displays.frames[Int(display)-1] }
 enum Server { static var spaces: [UInt32:[Int]] = [1:[7]]; static var internalIDs: Set<UInt32> = [] }
 extension UInt32 { func cgsSpaces() -> [UInt64] { (Server.spaces[self] ?? []).map(UInt64.init) } }
-enum WindowUtil { static func isInternalWindow(_ id: UInt32) -> Bool { Server.internalIDs.contains(id) } }
+func SLSGetWindowBounds(_ id:UInt32) -> CGRect? { fatalError("No Stage Manager queries while disabled") }
+enum WindowUtil { static let isStageManagerEnabled = false; static func isInternalWindow(_ id: UInt32) -> Bool { Server.internalIDs.contains(id) } }
 enum WindowSpaces { static func allManagedSpaceIDs() -> Set<Int> { [4,7] } }
 func currentActiveSpaceIDs() -> Set<Int> { [4] }
 SWIFT

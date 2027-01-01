@@ -73,7 +73,7 @@ class SpaceWindowCacheManager {
         }
         guard let preview = SharedPreviewWindowCoordinator.activeInstance else { return }
         MainActor.assumeIsolated {
-            preview.windowSwitcherCoordinator.applyCacheChanges(removed: batch.removed, added: batch.added, updated: batch.updated)
+            preview.windowSwitcherCoordinator.applyCacheChanges(removed: batch.removed, added: batch.added, updated: batch.updated, metadataChanged: batch.refreshSpacesBar)
             preview.refreshDisplayedFullPreview(after: batch.updated)
             if batch.refreshSpacesBar, preview.windowSwitcherCoordinator.windowSwitcherActive, Defaults[.enableSpacesBar] {
                 preview.requestSpacesBarRefresh(.topology)

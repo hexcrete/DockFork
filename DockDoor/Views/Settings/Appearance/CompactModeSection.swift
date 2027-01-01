@@ -5,6 +5,8 @@ struct CompactModeSection: View {
     @Default(.disableImagePreview) var disableImagePreview
     @Default(.compactModeTitleFormat) var compactModeTitleFormat
     @Default(.compactModeItemSize) var compactModeItemSize
+    @Default(.compactModeRowSpacing) var compactModeRowSpacing
+    @Default(.compactModeHideAppIcons) var compactModeHideAppIcons
     @Default(.compactModeHideTrafficLights) var compactModeHideTrafficLights
     @Default(.windowSwitcherCompactThreshold) var windowSwitcherCompactThreshold
     @Default(.dockPreviewCompactThreshold) var dockPreviewCompactThreshold
@@ -17,6 +19,13 @@ struct CompactModeSection: View {
 
     private var isCompactModeForced: Bool {
         disableImagePreview || !hasScreenRecordingPermission
+    }
+
+    private var matchesPreviewWidthBinding: Binding<Bool> {
+        Binding(
+            get: { compactModeWidth == 0 },
+            set: { compactModeWidth = $0 ? 0 : Defaults[.previewWidth] }
+        )
     }
 
     var body: some View {
@@ -68,8 +77,28 @@ struct CompactModeSection: View {
             }
             .settingsSearchTarget("appearance.compactItemSize")
 
-            SettingsSliderRow(title: "Compact Mode Width", value: $compactModeWidth, range: 200 ... 1200, defaultValue: Defaults.Keys.compactModeWidth.defaultValue, unit: " px", step: 50)
-                .settingsSearchTarget("appearance.compactModeWidth")
+            Toggle("Same width as previews", isOn: matchesPreviewWidthBinding)
+                .settingsSearchTarget("appearance.compactWidth")
+
+            if compactModeWidth > 0 {
+                SettingsSliderRow(
+                    title: "List Width",
+                    value: $compactModeWidth,
+                    range: 100 ... 800,
+                    unit: " px",
+                    step: 10
+                )
+            }
+
+            SettingsSliderRow(
+                title: "Row Spacing",
+                value: $compactModeRowSpacing,
+                range: 0 ... 20,
+                defaultValue: 4,
+                unit: " px"
+            )
+            .settingsSearchTarget("appearance.compactRowSpacing")
+
             Toggle("Enable hover actions in compact mode", isOn: $enableHoverActionsInCompactMode)
                 .settingsSearchTarget("appearance.compactHoverActions")
             if enableHoverActionsInCompactMode, !hasScreenRecordingPermission {
@@ -77,12 +106,17 @@ struct CompactModeSection: View {
                     SystemPreferencesHelper.openScreenRecordingPreferences()
                 }
             }
+
             Picker("Title Format", selection: $compactModeTitleFormat) {
                 ForEach(CompactModeTitleFormat.allCases) { format in
                     Text(format.localizedName).tag(format)
                 }
             }
             .settingsSearchTarget("appearance.compactTitleFormat")
+
+            Toggle("Hide App Icons", isOn: $compactModeHideAppIcons)
+                .settingsSearchTarget("appearance.compactHideAppIcons")
+                .settingsAnnotation("Only affects Dock previews and the Cmd+Tab overlay, where every row belongs to the same app.")
 
             Toggle("Hide Traffic Lights", isOn: $compactModeHideTrafficLights)
                 .settingsSearchTarget("appearance.hideTrafficLights")
