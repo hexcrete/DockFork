@@ -1,5 +1,11 @@
 # DockFork Internal Development History
 
+## Small placeholder alignment
+
+With Dynamic Image Sizing enabled, Dock and Cmd+Tab used to reserve a full thumbnail for an app with no windows even when Show full size placeholders was off. The panel now sizes a standalone placeholder to the measured row using the same mode preference as the card. Embedded widgets, real windows and full-size placeholders keep their existing sizing.
+
+Focused checks passed for the sizing decision, independent mode settings, first-window transitions, panel fitting and batch updates. The user reported the alignment working in the verified development build. The initial launch failed; retrying succeeded and the running path, binaries and signed build were verified.
+
 ## Keep preview layout while open
 
 DockFork adds an opt-in switch under Appearance > Window Threshold. Dock previews, Cmd+Tab and the Window Switcher can keep their initial layout as windows appear or disappear. The panel still resizes. Opening a preview, switching apps or applying, changing or clearing a Space filter reevaluates the threshold using eligible windows before text search. Typing does not change the layout. Off by default.

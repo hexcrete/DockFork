@@ -100,7 +100,8 @@ abort 'Compact drag must be a single background gesture' unless compact_body.sca
 abort 'Compact content/controls must not inherit body dragging' if compact_row.include?('.gesture(')
 abort 'Compact passive content must pass hits through without disabling icon overlays' unless compact_row.scan('.allowsHitTesting(false)').size == 3 && compact_row.match?(/\.allowsHitTesting\(false\)\s+\.overlay/)
 puts 'PASS production drag wiring: full compact background/padding, passive-content hit passthrough, controls outside gesture ancestry, real-window gating and shared drag lifecycle'
-abort 'Dock/Cmd+Tab placeholder preferences must remain independent' unless appearance.include?('pick(.showFullSizeWindowlessDockPreviews, cmdTab: .showFullSizeWindowlessCmdTabPreviews)')
+abort 'Rendering must use shared placeholder preference resolution' unless appearance.include?('showFullSizeWindowlessPreviews: showsFullSizePlaceholders(')
+abort 'Dynamic sizing must honor the placeholder policy' unless state.include?('if shouldPredictContentSize(compact: wouldUseCompactMode, dockPosition: dockPosition)')
 %w[default popover].each do |style|
   abort "#{style} header reservation ignores visibility" unless view.include?("effectiveShouldShowHeader && effectiveAppNameStyle == .#{style}")
 end
@@ -113,10 +114,22 @@ import Foundation
 struct App { var processIdentifier = 1 }
 struct WindowInfo { let id: Int; var isWindowlessApp = false; var app = App() }
 struct NSScreen {}
-enum DockPosition { case bottom, cmdTab }
+enum DockPosition { case bottom, left, right, cmdTab }
+enum Defaults {
+ enum Key { case allowDynamicImageSizing, showFullSizeWindowlessDockPreviews, showFullSizeWindowlessCmdTabPreviews }
+ static var values: [Key: Bool] = [.allowDynamicImageSizing: true]
+ static subscript(key: Key) -> Bool { values[key] ?? false }
+}
+enum PreviewAppearanceSettings {
+SWIFT
+source += block(appearance, '    static func showsFullSizePlaceholders(') + "\n}\n"
+source += <<~'SWIFT'
 enum Input { case programmatic, keyboard }
 @MainActor final class State {
  var windows: [WindowInfo] = []
+ let isMockPreview = false
+ var focusedWindowID: Int?
+ var windowSwitcherActive = false, hasEmbeddedContent = false
  var currIndex = -1
  var selectionInputSource = Input.keyboard
  var lastKnownBestGuessMonitor: NSScreen?
@@ -129,10 +142,13 @@ enum Input { case programmatic, keyboard }
  func scheduleActiveFocusedWindowRefresh() {}
  func updateSelectionIndex(_ index: Int, source: Input) { currIndex = index; selectionInputSource = source }
  func recomputeAndPublishDimensions(dockPosition: DockPosition, bestGuessMonitor: NSScreen, isMockPreviewActive: Bool = false) {
-   height = hasRealWindows ? 300 : 40
+   let measured = hasRealWindows ? 300 : 40
+   let predicted = shouldPredictContentSize(compact: false, dockPosition: dockPosition) ? 300 : 0
+   height = max(measured, predicted)
  }
 SWIFT
 source += block(state, '    var hasRealWindows: Bool') + "\n"
+source += block(state, '    private func shouldPredictContentSize(').sub('private func', 'func') + "\n"
 source += block(state, '    func setWindows(') + "\n"
 source += block(state, '    func mergeWindows(') + "\n"
 source += block(state, '    private func mergeIdentity(') + "\n}\n"
@@ -183,6 +199,30 @@ source += <<~'SWIFT'
    let state = State(), screen = NSScreen()
    let placeholder = WindowInfo(id: 0, isWindowlessApp: true)
    let real = WindowInfo(id: 1)
+   let sizing = State()
+   for position in [DockPosition.bottom, .left, .right, .cmdTab] {
+     for fullSize in [false, true] {
+       Defaults.values[.showFullSizeWindowlessDockPreviews] = position == .cmdTab ? !fullSize : fullSize
+       Defaults.values[.showFullSizeWindowlessCmdTabPreviews] = position == .cmdTab ? fullSize : !fullSize
+       sizing.setWindows([placeholder], dockPosition: position, bestGuessMonitor: screen)
+       precondition(sizing.height == (fullSize ? 300 : 40))
+       precondition(!sizing.shouldPredictContentSize(compact: true, dockPosition: position))
+       sizing.hasEmbeddedContent = true
+       precondition(sizing.shouldPredictContentSize(compact: false, dockPosition: position))
+       sizing.hasEmbeddedContent = false
+       sizing.windowSwitcherActive = true
+       precondition(sizing.shouldPredictContentSize(compact: false, dockPosition: position))
+       sizing.windowSwitcherActive = false
+       sizing.windows = [placeholder, real]
+       precondition(sizing.shouldPredictContentSize(compact: false, dockPosition: position))
+       Defaults.values[.allowDynamicImageSizing] = false
+       precondition(!sizing.shouldPredictContentSize(compact: false, dockPosition: position))
+       Defaults.values[.allowDynamicImageSizing] = true
+     }
+   }
+   Defaults.values[.showFullSizeWindowlessDockPreviews] = false
+   Defaults.values[.showFullSizeWindowlessCmdTabPreviews] = false
+   print("PASS small placeholders use measured height; independent full-size choices, widgets, real windows, Compact Mode, fixed sizing and switcher preserved")
    let initial = State()
    initial.onFrameRefreshNeeded = { preconditionFailure("Initial presentation requested a redundant resize") }
    initial.setWindows([real], dockPosition: .bottom, bestGuessMonitor: screen)
@@ -222,6 +262,8 @@ Dir.mktmpdir('dockfork-preview-layout-') do |dir|
   abort 'Preview layout fixture compilation failed' unless system('swiftc', '-swift-version', '5', '-parse-as-library', "#{dir}/checks.swift", '-o', "#{dir}/checks")
   abort 'Preview layout checks failed' unless system("#{dir}/checks")
 end
+
+exit if ARGV.include?('--placeholders-only')
 
 native_source = <<~'SWIFT'
 import AppKit

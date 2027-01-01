@@ -1,5 +1,7 @@
 # Optional-Feature Resource Audit
 
+Small standalone Dock and Cmd+Tab placeholders reuse the panel fitting measurement already taken during opening and resizing. The dynamic sizing path skips its thumbnail estimate for these rows. No extra layout pass, screenshot, window discovery, observer or timer.
+
 The optional Compact Mode layout lock stores a presentation target and opening count on the preview coordinator, not window references. A new app, mode or effective Space filter replaces the target using the already resolved rows before text search; dismissal, folder previews and standalone widgets clear it. No new discovery, event observers, timers or captures.
 
 Upstream live-settings integration reuses the Dock event tap and adjusts its event mask when needed. Preview clicks and cycling share press tracking; Control-click and Dock drags retain native handling. Trackpad swipe and optional observers follow feature enablement. Stage Manager checks undersized windows for full bounds only when enabled; its bounded thumbnail refresh uses the existing capture cache. No performance measurements are claimed.

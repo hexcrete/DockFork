@@ -1404,7 +1404,7 @@ class PreviewStateCoordinator: ObservableObject {
             effectiveGridRows: resolvedRows
         )
 
-        if Defaults[.allowDynamicImageSizing], !wouldUseCompactMode {
+        if shouldPredictContentSize(compact: wouldUseCompactMode, dockPosition: dockPosition) {
             if windowSwitcherActive {
                 expectedContentSize = computeSwitcherContentSize(
                     dimensionsMap: newDimensionsMap,
@@ -1433,6 +1433,13 @@ class PreviewStateCoordinator: ObservableObject {
             expectedContentSize = .zero
         }
         if expectedContentSize != .zero { expectedContentSize.height += selectionAccessoryHeight + spaceFilterAccessoryHeight }
+    }
+
+    private func shouldPredictContentSize(compact: Bool, dockPosition: DockPosition) -> Bool {
+        guard !compact, Defaults[.allowDynamicImageSizing] else { return false }
+        // A small placeholder renders as a row, not the full thumbnail box in the dimensions map.
+        guard !windowSwitcherActive, !hasEmbeddedContent, !windows.isEmpty, !hasRealWindows else { return true }
+        return PreviewAppearanceSettings.showsFullSizePlaceholders(windowSwitcherActive: windowSwitcherActive, dockPosition: dockPosition)
     }
 
     private func resolvedSwitcherRowLimit(

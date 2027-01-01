@@ -103,7 +103,7 @@ For search-spacing captures of the November 5 follow-up, keep the visible pill a
 |---|---|---|---|---|
 | [ ] | W01 | Screenshot pair: independent compact width | In Appearance > Compact Mode, change compact width while leaving regular preview width unchanged. Capture the same window set in both layouts. | `e3b7a83` |
 | [ ] | W02 | Screenshot: compact state/title formatting | Show normal, minimized, hidden and windowless entries. Compare title/state placement, content dimming, readable card material and independent outer/card background visibility. | `2a79e61`, `c95f197`, `628ddde` |
-| [ ] | W03 | Screenshot grid: placeholders | Compare Show full size placeholders in Dock and Cmd+Tab, embedding and dynamic sizing. Full-size placeholders keep enabled app headers; compact-style placeholders omit them. Show supported placeholder actions and the transition to a real preview. | `7b2491a`, `7368daf`, `717c1e0`, `0b961e1`, `e2667b3` |
+| [ ] | W03 | Screenshot grid: placeholders | Compare Show full size placeholders in Dock and Cmd+Tab, embedding and dynamic sizing. With small placeholders, check the gap to the Dock or Cmd+Tab strip with Dynamic Image Sizing both on and off. Full-size placeholders keep enabled app headers; compact-style placeholders omit them. Show supported placeholder actions and the transition to a real preview. | `7b2491a`, `7368daf`, `717c1e0`, `0b961e1`, `e2667b3` |
 
 ## State and Space Controls
 

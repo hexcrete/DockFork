@@ -1143,6 +1143,11 @@ struct PreviewAppearanceSettings: Equatable {
             ? [.enableWindowlessAppSelection, .showUncheckedSelectionCheckboxes, .selectionCheckboxVisibility, .showWindowSelectionSummary] : [])
     }
 
+    static func showsFullSizePlaceholders(windowSwitcherActive: Bool, dockPosition: DockPosition) -> Bool {
+        if dockPosition == .cmdTab { return Defaults[.showFullSizeWindowlessCmdTabPreviews] }
+        return windowSwitcherActive || Defaults[.showFullSizeWindowlessDockPreviews]
+    }
+
     static func resolve(windowSwitcherActive: Bool, dockPosition: DockPosition) -> PreviewAppearanceSettings {
         let isCmdTab = dockPosition == .cmdTab
         func pick<T: Defaults.Serializable>(
@@ -1213,7 +1218,7 @@ struct PreviewAppearanceSettings: Equatable {
             disableDockStyleWindowStateIndicator: pick(.disableDockStyleWindowStateIndicator, switcher: .switcherDisableDockStyleWindowStateIndicator, cmdTab: .cmdTabDisableDockStyleWindowStateIndicator),
             swapTrafficLightsAndWindowStateIndicator: pick(.swapDockPreviewTrafficLightsAndWindowStateIndicator, switcher: .swapSwitcherTrafficLightsAndWindowStateIndicator, cmdTab: .swapCmdTabTrafficLightsAndWindowStateIndicator),
             limitIndicatorSwapToCompactMode: pick(.limitDockPreviewIndicatorSwapToCompactMode, switcher: .limitSwitcherIndicatorSwapToCompactMode, cmdTab: .limitCmdTabIndicatorSwapToCompactMode),
-            showFullSizeWindowlessPreviews: (windowSwitcherActive && !isCmdTab) || pick(.showFullSizeWindowlessDockPreviews, cmdTab: .showFullSizeWindowlessCmdTabPreviews),
+            showFullSizeWindowlessPreviews: showsFullSizePlaceholders(windowSwitcherActive: windowSwitcherActive, dockPosition: dockPosition),
             showWindowlessAppQuitButton: Defaults[.showWindowlessAppQuitButton],
             titleOverflowStyle: Defaults[.titleOverflowStyle]
         )
