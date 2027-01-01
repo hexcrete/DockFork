@@ -6,7 +6,9 @@ Based on **[DockDoor by ejbills](https://github.com/ejbills/DockDoor)**, with ad
 - **[Download the latest release](https://github.com/hexcrete/DockFork/releases/latest)**.
 - **[Installation and showcase settings](fork/packaging/INSTALL.md)**: setup, permissions and an optional preset to try the features together.
 
-**[DockFork 0.5.3](https://github.com/hexcrete/DockFork/releases/tag/v0.5.3)** is the latest stable release, with Cmd+Tab search and Dock refinements from DockDoor.
+**[DockFork 0.6.0](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0)** is the latest stable release, with click-to-preview, new Window Switcher options and a setting to keep preview layouts stable.
+
+**On macOS 27.3 and later**, moving a window between Spaces can also move unselected windows of the same app. See the [release notes](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0) for details.
 
 Apple Silicon packages are ad-hoc signed and not notarized. Updates are manual; replacing an ad-hoc build can require removing and re-adding system permissions. Follow the [installation guide](fork/packaging/INSTALL.md), and export a backup before importing the optional showcase preset.
 

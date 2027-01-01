@@ -6,11 +6,9 @@ DockFork is a GPL-3.0 fork of [DockDoor](https://github.com/ejbills/DockDoor). A
 
 For downloads, permissions, updates and the optional settings preset, see [Installation and showcase settings](packaging/INSTALL.md). Explore the additions in [DockFork: Features and Improvements](showcase/README.md).
 
-The latest stable release is [DockFork 0.5.3](https://github.com/hexcrete/DockFork/releases/tag/v0.5.3). Its [release record](docs/RELEASE_NOTES_0.5.3.md) distinguishes artifact checks from installation and interaction testing. Older release notes remain with their [published releases](https://github.com/hexcrete/DockFork/releases).
+The latest stable release is [DockFork 0.6.0](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0). Its [release record](docs/RELEASE_NOTES_0.6.0.md) distinguishes artifact checks from installation and interaction testing. Older release notes remain with their [published releases](https://github.com/hexcrete/DockFork/releases).
 
 ## Developer Records
-
-Unpublished 0.6.0 candidate: [draft release notes](docs/RELEASE_BODY_0.6.0.md) and [verification record](docs/RELEASE_NOTES_0.6.0.md).
 
 These documents support maintenance and upstream contribution work; they are not introductory user guides.
 
@@ -82,7 +80,7 @@ See [installation and signing limitations](packaging/INSTALL.md). Ad-hoc signing
 
 ## Optional Showcase Preset
 
-[DockFork-Showcase.json](presets/DockFork-Showcase.json) is based on the sanitized December 11 export used for 0.5.2 and 0.5.3. The 0.6.0 candidate enables **Keep preview layout while open**, sets Dock **Mouse follows focus** to **Only when switching displays** and removes the obsolete `instantWindowSwitcher` entry. The preset retains its original export version (0.5.1), not the version of the app package. It has 272 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
+[DockFork-Showcase.json](presets/DockFork-Showcase.json) is based on the sanitized December 11 export used for 0.5.2 and 0.5.3. The 0.6.0 preset enables **Keep preview layout while open**, sets Dock **Mouse follows focus** to **Only when switching displays** and removes the obsolete `instantWindowSwitcher` entry. The preset retains its original export version (0.5.1), not the version of the app package. It has 272 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
 
 Import is optional and replaces settings: export a backup first. The original export and the presets attached to published releases are unchanged. No import or installation validation is implied.
 

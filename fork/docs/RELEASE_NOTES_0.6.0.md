@@ -1,6 +1,6 @@
-# DockFork 0.6.0 candidate
+# DockFork 0.6.0 release record
 
-Proposed title: **DockFork 0.6.0 - Dock Previews and Window Switcher Improvements**. [Draft release notes](RELEASE_BODY_0.6.0.md). Unpublished stable candidate; 0.5.3 remains the latest public release.
+[DockFork 0.6.0 - Dock Previews and Window Switcher Improvements](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0) is a stable release. [Release notes](RELEASE_BODY_0.6.0.md).
 
 - Source `f324178980f3bf237524703488576c9daf908e34`, compared with v0.5.3 at `f6992bb67b9b3ec42ab490d34e37464b6014bcd8`.
 - DockDoor 1.42.7 at `70ecc701966819693a1c6bd5509a657d2a07a829` plus upstream changes through `68e8202ffbb446b5bf2d0baa848c41988566a7b5`. The notes exclude fixes already shipped separately in 0.5.3.
@@ -16,11 +16,15 @@ Focused checks passed for upstream integration, keyboard routing, settings, Spac
 
 The compiler reported ten warnings. Nine match the 0.5.3 Release log after ignoring source line numbers. The new warning is an unnecessary `await` on `completion(moved)` in WindowUtil.swift:1866. The repository default was advanced to 0.6.0 after packaging. No application code was changed after verification.
 
-## Manual checks before publication
+## Manual test checklist
 
 1. Quit the development instance before trying the extracted app. Verify version 0.6.0 and DockDoor 1.42.7 plus later changes under Support > Updates. Check permissions, existing settings and relaunch.
 2. On macOS 27.3 or later, use an app with **only disposable windows** across Desktops. Try a Space menu move and a drop on the Spaces Bar. Expect other windows of that app to move too. Check that a swap with conflicting destinations skips that app. Earlier systems should move only the targeted window.
 3. Try Dock click previews with an app with windows and one without. Switch back to hover and check the previous click action. Try an alternate switcher shortcut scoped to minimized and hidden windows.
 4. Cross a Compact Mode threshold with the layout lock enabled, then change the Space filter or reopen. Check small Dock and Cmd+Tab placeholders with Dynamic Image Sizing, and select text with small-window detection enabled.
 
-The packaged app has not been installed or launched. Browser quarantine, first launch, permissions, optional preset import, Stage Manager and multiple displays are not certified on this package. No tag or release has been created.
+The packaged app has not been installed or launched. Browser quarantine, first launch, permissions, optional preset import, Stage Manager and multiple displays are not certified on this package.
+
+## Publication
+
+Published the verified candidate without rebuilding. The annotated tag `v0.6.0` resolves to the packaged source. All ten uploaded file sizes and SHA-256 digests, the release title and notes matched before and after publication. GitHub reported 0.6.0 as the latest stable release. The public ZIP, preset and checksum file downloaded byte for byte as verified locally. The separately updated preset is recorded in `4f05777b`.

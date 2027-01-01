@@ -1,10 +1,10 @@
 # DockFork Internal Development History
 
-## DockFork 0.6.0 candidate
+## DockFork 0.6.0 release
 
-The [draft release notes](RELEASE_BODY_0.6.0.md) lead with the temporary app-wide Space move on macOS 27.3 and later. The [candidate record](RELEASE_NOTES_0.6.0.md) separates package checks from manual testing. The candidate is not published.
+The [release notes](RELEASE_BODY_0.6.0.md) lead with the temporary app-wide Space move on macOS 27.3 and later. The [release record](RELEASE_NOTES_0.6.0.md) separates package checks from manual testing. [0.6.0](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0) was published as a stable release without rebuilding the candidate.
 
-The optional preset now keeps the preview layout stable while open and matches the switcher’s cross-display mouse behavior in Dock previews. It drops the obsolete instantWindowSwitcher setting without changing the 0.1-second delay. All other settings and shortcuts match 0.5.3. The app ZIP and source archive did not change.
+The optional preset now keeps the preview layout stable while open and matches the switcher’s cross-display mouse behavior in Dock previews. It drops the obsolete instantWindowSwitcher setting without changing the 0.1-second delay. All other settings and shortcuts match 0.5.3. The preset update did not change the app ZIP or source archive.
 
 Development packaging only: after two launch failures with error -600, the logs showed macOS still referring to the previous process after it exited. The development installer requests a new instance after confirming shutdown and checks the executable path and process count before cleanup. Simulated launch cases and one signed rebuild and relaunch passed. This does not change application startup in the Release package.
 
