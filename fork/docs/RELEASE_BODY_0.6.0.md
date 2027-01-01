@@ -1,5 +1,7 @@
 ## DockFork 0.6.0: Dock previews and Window Switcher improvements
 
+**Updated 0.6.0 build:** Switching to an empty Desktop works again on macOS 27.3 and later. If you downloaded the earlier `f324178` ZIP, download `DockFork-0.6.0-19b8d31-arm64.zip` below. The version number is unchanged.
+
 ### Important: Moving windows between Spaces on macOS 27.3 and later
 
 **Moving one window can also move unselected windows of the same app.** macOS 27.3 can refuse individual window moves. Where 0.5.3 reported a failure, DockFork now uses DockDoor's temporary workaround, which moves the app's windows together.

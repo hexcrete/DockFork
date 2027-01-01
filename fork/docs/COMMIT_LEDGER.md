@@ -1707,5 +1707,6 @@ Coverage extends through 95f456118469dc7d9c61ae178e76f3866612acc8. The next ledg
 | [1347b972](https://github.com/hexcrete/DockFork/commit/1347b9725e88219ea6c78d187cb8c4e692fd3c61) | Verify the new development instance at its expected path before removing old builds. | Packaging | 3 |
 | [4f05777b](https://github.com/hexcrete/DockFork/commit/4f05777b24905b002bf6adb4a52e2b7c2037657c) | Prepare the 0.6.0 release notes, align the local build version and update the optional preset and its validation. | Release | 10 |
 | [d6814194](https://github.com/hexcrete/DockFork/commit/d68141944d78d88202129cb3affbd0e1364fafff) | Record 0.6.0 publication and update the latest release links. | Docs | 5 |
+| [19b8d31e](https://github.com/hexcrete/DockFork/commit/19b8d31eca2d86491479478e3b68b16992281164) | Restore empty Desktop switching on macOS 27.3 and later using a process-owned anchor. | Fix | 9 |
 
-Coverage extends through d68141944d78d88202129cb3affbd0e1364fafff. The 0.6.0 app was built from f324178980f3bf237524703488576c9daf908e34. The upstream rows record commits incorporated by the merge, not necessarily new features since 0.5.3. Some fixes were adapted individually before the merge.
+Coverage extends through 19b8d31eca2d86491479478e3b68b16992281164, the source of the replacement 0.6.0 build. The upstream rows record commits incorporated by the merge, not necessarily new features since 0.5.3. Some fixes were adapted individually before the merge.
