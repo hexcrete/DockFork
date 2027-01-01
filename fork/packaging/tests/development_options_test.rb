@@ -48,3 +48,32 @@ end
 out,status=Open3.capture2e('bash','-euo','pipefail','-c',harness,'options-test','--help')
 abort 'Help must explain local-only optimization' unless status.success? && out.include?('--optimized requires --dev') && !out.include?('ARG:')
 puts 'PASS production development options: unchanged normal Debug/Release, opt-in -O/no coverage, flag order, explicit certificate, clean/prepare options, path quoting, unsafe-mode refusal, help and local-only marker; no builds/signing/app manipulation'
+
+# Run the development launch block with inert commands. No app, file or process is touched.
+launch = script[/^    open -n "\$dev_app"\n.*?(?=^    if \$clean_old_builds;)/m] or abort 'Missing development launch'
+abort 'Do not launch a new instance before confirming termination' unless script.index('    if $still_running; then') < script.index(launch)
+harness = <<~'SH' + launch
+dev_app='/tmp/path with [spaces]/DockFork.app'
+cd() { :; }
+pwd() { printf '%s\n' "$dev_app/Contents/MacOS"; }
+open() { [[ "$#" == 2 && "$1" == -n && "$2" == "$dev_app" && "$scenario" != failure ]]; }
+pgrep() {
+    [[ "$1" == -x && "$2" == DockFork ]] || return 2
+    case "$scenario" in
+        missing) return 1 ;;
+        delayed) (( attempt >= 2 )) || return 1 ;;
+        duplicate) printf '42\n43\n'; return ;;
+    esac
+    echo 42
+}
+ps() {
+    [[ "$3" == 42 ]] || return 1
+    if [[ "$scenario" == wrong ]]; then echo '/old/DockFork'; else echo "$dev_app/Contents/MacOS/DockFork"; fi
+}
+sleep() { :; }
+SH
+%w[normal delayed missing duplicate wrong failure].each do |scenario|
+  out, status = Open3.capture2e({'scenario'=>scenario}, 'bash', '-euo', 'pipefail', '-c', harness)
+  abort "Unexpected launch result for #{scenario}: #{out}" unless status.success? == %w[normal delayed].include?(scenario)
+end
+puts 'PASS development relaunch: exact executable, delayed start, missing or duplicate processes, wrong path and open failure'

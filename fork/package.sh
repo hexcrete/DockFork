@@ -349,7 +349,20 @@ JXA
     fi
     if [[ -e "$dev_app" ]]; then mv "$dev_app" "$installation/previous.app"; fi
     mv "$installation/DockFork.app" "$dev_app"
-    open "$dev_app"
+    # Launch Services may still route an ordinary open to the process that just exited (-600).
+    open -n "$dev_app"
+    expected_executable="$(cd "$dev_app/Contents/MacOS" && pwd -P)/DockFork"
+    for ((attempt=0; attempt<50; attempt++)); do
+        if pid=$(pgrep -x DockFork) && [[ "$pid" =~ ^[0-9]+$ ]] &&
+            [[ "$(ps -ww -p "$pid" -o comm=)" == "$expected_executable" ]]; then
+            break
+        fi
+        sleep 0.1
+    done
+    if (( attempt == 50 )); then
+        echo "Cannot confirm a single DockFork process at $expected_executable." >&2
+        exit 1
+    fi
     if $clean_old_builds; then prune_old_builds; fi
     printf 'Local certificate-signed development app launched: %s\n' "$dev_app"
     exit 0

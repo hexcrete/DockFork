@@ -9,7 +9,7 @@ script = File.read(File.expand_path('../../package.sh', __dir__))
 prune = script[/^prune_old_builds\(\) \{\n.*?^\}/m] or abort 'Missing production cleanup function'
 abort 'Cleanup must be opt-in' unless script.include?('clean_old_builds=false') && script.include?('--clean-old-builds) clean_old_builds=true; shift ;;')
 abort 'Cleanup must cover all successful exits' unless script.scan(/^\s*if \$clean_old_builds; then prune_old_builds; fi$/).size == 3
-dev = script[script.index('    open "$dev_app"')..]
+dev = script[script.index('    open -n "$dev_app"')..]
 abort 'Development cleanup must follow successful launch' unless dev.index('prune_old_builds') < dev.index('exit 0')
 abort 'Build PID must be trap-owned' unless script.include?('rm -f "$destination/.build-pid"') && script.include?('printf \'%s\\n\' "$$" > "$destination/.build-pid"')
 
