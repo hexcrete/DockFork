@@ -1346,7 +1346,7 @@ enum WindowSpaces {
     }
 
     @discardableResult
-    static func move(windowID: CGWindowID, toManagedSpace targetSpaceID: CGSSpaceID) -> Bool {
+    static func move(windowID: CGWindowID, toManagedSpace targetSpaceID: CGSSpaceID, isSpaceAnchor: Bool = false) -> Bool {
         let displays = managedDisplays()
         guard displays.contains(where: { display in
             display.currentSpaceID == targetSpaceID || display.spaces.contains(where: { $0.id == targetSpaceID })
@@ -1359,6 +1359,10 @@ enum WindowSpaces {
             return true
         }
 
+        // On 27.3+ the bridge silently drops even our own window. Never assign the entire app.
+        if isSpaceAnchor, requiresSpaceMoveConfirmation {
+            return SLSMoveSpaceAnchor(windowID, to: targetSpaceID)
+        }
         WindowSnapRegistry.existing?.remove(windowID: windowID)
         return SLSMoveWindowsToManagedSpace([windowID], targetSpaceID)
     }

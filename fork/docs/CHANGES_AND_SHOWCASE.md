@@ -1,5 +1,11 @@
 # DockFork Internal Development History
 
+## Empty Desktop navigation on macOS 27.3 and later
+
+When there is no eligible window to activate, DockFork navigates by placing its own invisible anchor on the destination Desktop. On macOS 27.3.1 the bridged request reported success but the test window remained on its original Desktop. On 27.3 and later only the anchor uses a direct SkyLight move, with existing membership and activation checks. Earlier versions retain the bridge. This also covers anchor-based Dock cycling and following moved windows. It does not restore single-window moves for other apps.
+
+A disposable anchor reached its destination by the first 60 ms check and repeated moves left a second window of the same process in place. A separate process could not move the test window with the same call. Space move policy, keyboard, scripting, upstream integration, Space model, SwiftFormat and diff checks passed. The signed development build launched and matched the app source patch and installed binaries. The user reported that the fix worked in the development build. Exhaustive multi-display coverage remains unverified.
+
 ## DockFork 0.6.0 release
 
 The [release notes](RELEASE_BODY_0.6.0.md) lead with the temporary app-wide Space move on macOS 27.3 and later. The [release record](RELEASE_NOTES_0.6.0.md) separates package checks from manual testing. [0.6.0](https://github.com/hexcrete/DockFork/releases/tag/v0.6.0) was published as a stable release without rebuilding the candidate.

@@ -227,8 +227,8 @@ builder = block(keybind_source, '    private func buildSwitcherWindows(')
 filter_source = <<~'SWIFT'
 import Foundation
 typealias CGSSpaceID = UInt64
-enum SwitcherInvocationMode { case allWindows, currentSpaceOnly, currentMonitorCurrentSpace, activeAppCurrentSpace, currentMonitorOnly, activeAppOnly }
-enum Key { case includeHiddenWindowsInSwitcher, showWindowsFromCurrentSpaceOnlyInSwitcher, showWindowsFromCurrentMonitorOnlyInSwitcher, excludeWindowlessAppsFromCurrentMonitorSwitcherScopes, excludeWindowlessAppsFromCurrentSpaceSwitcherScopes, showWindowlessAppsInSwitcher, limitSwitcherToFrontmostApp }
+enum SwitcherInvocationMode { case allWindows, currentSpaceOnly, currentMonitorCurrentSpace, activeAppCurrentSpace, currentMonitorOnly, activeAppOnly, otherAppsOnly, minimizedOrHiddenOnly }
+enum Key { case includeHiddenWindowsInSwitcher, showWindowsFromCurrentSpaceOnlyInSwitcher, showWindowsFromCurrentMonitorOnlyInSwitcher, excludeWindowlessAppsFromCurrentMonitorSwitcherScopes, excludeWindowlessAppsFromCurrentSpaceSwitcherScopes, showWindowlessAppsInSwitcher, limitSwitcherToFrontmostApp, excludeFrontmostAppFromSwitcher }
 enum Defaults { static var hidden = true; static subscript(_ key: Key) -> Bool { key == .showWindowlessAppsInSwitcher || (key == .includeHiddenWindowsInSwitcher && hidden) } }
 struct WindowInfo { let id: Int; let app: Int; let space: Int; var isMinimized = false; var isHidden = false; var isWindowlessApp = false; var appHidden = false; var isEffectivelyHiddenForUI: Bool { isHidden || appHidden } }
 struct PreviewWindowIdentity: Hashable { let id: Int; init(_ w: WindowInfo) { id = w.id } }
@@ -240,6 +240,7 @@ enum WindowUtil {
  static func collapseNativeTabsIfNeeded(_ w: [WindowInfo]) -> [WindowInfo] { w }
  static func filterWindowsByCurrentSpace(_ w: [WindowInfo]) -> [WindowInfo] { w.filter { $0.space == 1 } }
  static func filterWindowsByCurrentMonitor(_ w: [WindowInfo]) -> [WindowInfo] { w.filter { $0.space == 1 } }
+ static func getWindowsExcludingFrontmostApp(from w: [WindowInfo]) -> [WindowInfo] { w.filter { $0.app != 1 } }
  static func getWindowsForFrontmostApp(from w: [WindowInfo]) -> [WindowInfo] { w.filter { $0.app == 1 } }
  static func sortWindowsForSwitcher(_ w: [WindowInfo]) -> [WindowInfo] { w }
  static func sortWindowsForSwitcherByRecency(_ w: [WindowInfo]) -> [WindowInfo] { w }
@@ -249,6 +250,7 @@ enum WindowUtil {
 @MainActor final class Builder {
 SWIFT
 filter_source += builder.sub('private func ', 'func ') + "\n" + block(keybind_source, '    private func isActiveAppMode(') + "\n}\n"
+filter_source += "extension SwitcherInvocationMode {\n" + block(File.read("#{root}/DockDoor/consts.swift"), '    func excludesActiveApp(') + "\n}\n"
 filter_source += <<~'SWIFT'
 @main struct FilterChecks {
  @MainActor static func main() {
@@ -256,6 +258,8 @@ filter_source += <<~'SWIFT'
   precondition(b.buildSwitcherWindows(mode: .currentMonitorCurrentSpace).map(\.id) == [1,0])
   precondition(b.buildSwitcherWindows(mode: .currentMonitorCurrentSpace, spaceMembers: members).map(\.id) == [2,3], "Space filter overrides spatial scope before grouping and omits placeholders")
   precondition(b.buildSwitcherWindows(mode: .activeAppCurrentSpace, spaceMembers: members).map(\.id) == [2], "Active-app exclusion must survive Space override")
+  precondition(b.buildSwitcherWindows(mode: .otherAppsOnly, spaceMembers: members).map(\.id) == [3])
+  precondition(b.buildSwitcherWindows(mode: .minimizedOrHiddenOnly, spaceMembers: members).map(\.id) == [3])
   Defaults.hidden = false
   precondition(b.buildSwitcherWindows(mode: .currentSpaceOnly, spaceMembers: members).map(\.id) == [2], "Hidden/minimized exclusion must survive Space override")
   let hiddenApp = WindowInfo(id: 4, app: 4, space: 2, appHidden: true)

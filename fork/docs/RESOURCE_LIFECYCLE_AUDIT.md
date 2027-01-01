@@ -1,5 +1,7 @@
 # Optional-Feature Resource Audit
 
+On macOS 27.3 and later, the transient Desktop anchor resolves a direct window-move symbol lazily using the existing SkyLight handle. No process-wide assignment, additional observer, timer or input simulation. Existing membership checks, activation confirmation, cancellation and anchor disposal are unchanged.
+
 Writing Tools detection reuses the children already inspected for untitled dialogs without Close controls. Only small two-child candidates need role checks, and only button/image pairs need the image label. Cache cleanup reuses the existing validation and delayed recheck, with no new observer, polling, capture or timer.
 
 Small standalone Dock and Cmd+Tab placeholders reuse the panel fitting measurement already taken during opening and resizing. The dynamic sizing path skips its thumbnail estimate for these rows. No extra layout pass, screenshot, window discovery, observer or timer.

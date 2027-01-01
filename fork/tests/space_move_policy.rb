@@ -13,8 +13,57 @@ def block(source, signature)
 end
 root = File.expand_path('../..', __dir__)
 util = File.read("#{root}/DockDoor/Utilities/Window Management/WindowUtil.swift")
+discovery = File.read("#{root}/DockDoor/Utilities/Window Management/WindowDiscoveryShared.swift")
+anchor = block(util, 'private final class TransientSpaceAnchorController')
+abort 'Only the temporary window can request the anchor route' unless util.scan('isSpaceAnchor: true').size == 1 &&
+  anchor.include?('WindowSpaces.move(windowID: windowID, toManagedSpace: destination.space.id, isSpaceAnchor: true)')
 source = <<~'SWIFT'
 import Foundation
+typealias CGWindowID = UInt32
+typealias CGSSpaceID = UInt64
+extension CGWindowID { func cgsSpaces() -> [CGSSpaceID] { [1] } }
+enum DebugLogger { static func log(_ name: String, details: String) {} }
+enum WindowSnapRegistry {
+  static let existing: WindowSnapRegistry? = nil
+  func remove(windowID: CGWindowID) {}
+}
+struct Display {
+  let currentSpaceID: CGSSpaceID = 1
+  struct Space { let id: CGSSpaceID = 2 }
+  let spaces = [Space()]
+}
+enum WindowSpaces {
+  static var requiresSpaceMoveConfirmation = true
+  static var direct = 0, bridged = 0, available = true
+  static func managedDisplays() -> [Display] { [Display()] }
+  static func SLSMoveSpaceAnchor(_ id: CGWindowID, to space: CGSSpaceID) -> Bool {
+    precondition(id == 42 && space == 2)
+    direct += 1
+    return available
+  }
+  static func SLSMoveWindowsToManagedSpace(_ ids: [CGWindowID], _ space: CGSSpaceID) -> Bool {
+    precondition(ids == [42] && space == 2)
+    bridged += 1
+    return true
+  }
+SWIFT
+source += block(discovery, '    static func move(windowID:') + "\n"
+source += <<~'SWIFT'
+  static func checkAnchor() {
+    precondition(move(windowID: 42, toManagedSpace: 1, isSpaceAnchor: true))
+    precondition(!move(windowID: 42, toManagedSpace: 99, isSpaceAnchor: true))
+    precondition(direct == 0 && bridged == 0)
+    precondition(move(windowID: 42, toManagedSpace: 2, isSpaceAnchor: true))
+    available = false
+    precondition(!move(windowID: 42, toManagedSpace: 2, isSpaceAnchor: true))
+    precondition(direct == 2 && bridged == 0)
+    precondition(move(windowID: 42, toManagedSpace: 2))
+    requiresSpaceMoveConfirmation = false
+    precondition(move(windowID: 42, toManagedSpace: 2, isSpaceAnchor: true))
+    precondition(direct == 2 && bridged == 2)
+    print("PASS Space anchor: direct on 27.3+, missing symbol, current/deleted destinations, older systems and ordinary requests")
+  }
+}
 struct WindowInfo {let id:Int
  @MainActor func bringToFrontConfirmed() async -> Bool {WindowUtil.focus.append(id);return true}
 }
@@ -34,6 +83,7 @@ source += block(util, '    static func completeSpaceMovePresentation(') + "\n}\n
 source += <<~'SWIFT'
 @main struct Checks {
  @MainActor static func main() async {
+ WindowSpaces.checkAnchor()
  let windows=[WindowInfo(id:1),WindowInfo(id:2)]
  for visible in [false,true] {for follow in [false,true] {for foreground in [false,true] {
   WindowUtil.reset();WindowUtil.visible=visible;let request=WindowActionRequest();var dismissals=0

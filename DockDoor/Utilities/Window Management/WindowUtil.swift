@@ -2294,7 +2294,7 @@ private final class TransientSpaceAnchorController {
         WindowUtil.registerInternalWindow(windowID)
         window.alphaValue = 0.01
 
-        guard WindowSpaces.move(windowID: windowID, toManagedSpace: destination.space.id) else {
+        guard WindowSpaces.move(windowID: windowID, toManagedSpace: destination.space.id, isSpaceAnchor: true) else {
             finish(false, transitionID: transitionID)
             return
         }

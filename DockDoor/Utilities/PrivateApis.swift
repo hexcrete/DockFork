@@ -212,6 +212,20 @@ func SLSProcessAssignToSpace(_ pid: pid_t, _ spaceID: CGSSpaceID) -> Bool {
     return fn(CGSMainConnectionID(), pid, spaceID) == .success
 }
 
+// The direct call can move our own anchor, not windows owned by other apps.
+private typealias MoveOwnedWindows = @convention(c) (CGSConnectionID, CFArray, CGSSpaceID) -> Void
+private let moveOwnedWindows: MoveOwnedWindows? = {
+    loadSkyLightFunctions()
+    guard let skyLightHandle, let symbol = dlsym(skyLightHandle, "SLSMoveWindowsToManagedSpace") else { return nil }
+    return unsafeBitCast(symbol, to: MoveOwnedWindows.self)
+}()
+
+func SLSMoveSpaceAnchor(_ windowID: CGWindowID, to spaceID: CGSSpaceID) -> Bool {
+    guard let moveOwnedWindows else { return false }
+    moveOwnedWindows(CGSMainConnectionID(), [NSNumber(value: windowID)] as CFArray, spaceID)
+    return true
+}
+
 func SLSMoveWindowsToManagedSpace(_ windowIDs: [CGWindowID], _ spaceID: CGSSpaceID) -> Bool {
     loadSkyLightFunctions()
 
