@@ -18,6 +18,69 @@ root = File.expand_path('../..', __dir__)
 state = File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview Supporting/PreviewStateCoordinator.swift")
 panel = File.read("#{root}/DockDoor/Views/Hover Window/Shared Components/SharedPreviewWindowCoordinator.swift")
 view = File.read("#{root}/DockDoor/Views/Hover Window/WindowPreviewHoverContainer.swift")
+sizing = File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview Supporting/Window Image Sizing Calculations.swift")
+abort 'Rendering, panel sizing and navigation must use the same threshold count' unless
+  view.include?('windowCount: previewStateCoordinator.compactThresholdCount') &&
+  state.include?('windowCount: compactThresholdCount') && panel.include?('windowCount: coordinator.compactThresholdCount')
+abort 'Closing previews must release the threshold lock' unless block(panel, '    func hideWindow(').include?('compactThresholdSession = .init()')
+threshold_checks = <<~SWIFT
+  import Foundation
+  typealias CGSSpaceID = UInt64
+  struct Preview {
+    #{block(state, '    struct CompactThresholdSession')}
+    var compactThresholdSession = CompactThresholdSession()
+    var windows = [Int]()
+    #{state.lines.find { |line| line.include?('var compactThresholdCount: Int') }}
+    #{block(sizing, '    static func usesCompactRows(')}
+    mutating func show(_ target: CompactThresholdSession.Target, _ count: Int, keep: Bool) {
+      windows = Array(0..<count)
+      compactThresholdSession.begin(target, count: count, keepLayout: keep)
+    }
+    func compact(_ threshold: Int = 3, forced: Bool = false, mock: Bool = false) -> Bool {
+      Self.usesCompactRows(isMockPreviewActive: mock, forceCompact: forced, windowCount: compactThresholdCount, threshold: threshold)
+    }
+  }
+  for keep in [false, true] {
+    var p = Preview()
+    p.show(.dock(1), 2, keep: keep)
+    p.windows.append(2)
+    precondition(p.compact() == !keep && p.compact(forced: true))
+    p.show(.dock(1), 4, keep: keep)
+    precondition(p.compact() == !keep)
+    p.show(.dock(2), 3, keep: keep)
+    precondition(p.compact() && !p.compact(0) && !p.compact(forced: true, mock: true))
+    p.windows.removeLast()
+    precondition(p.compact() == keep)
+    p.show(.cmdTab(2), 1, keep: keep)
+    precondition(!p.compact())
+    p.show(.cmdTab(3), 3, keep: keep)
+    p.windows.removeAll()
+    precondition(p.compact() == keep)
+    p.show(.switcher(nil), 1, keep: keep)
+    p.windows = [0,1,2,3]
+    precondition(p.compact() == !keep)
+    p.show(.switcher(10), 3, keep: keep)
+    precondition(p.compact())
+    p.show(.switcher(10), 2, keep: keep)
+    precondition(p.compact() == keep)
+    p.show(.switcher(20), 1, keep: keep)
+    precondition(!p.compact())
+    p.show(.switcher(20), 4, keep: keep)
+    precondition(p.compact() == !keep)
+    p.show(.switcher(nil), 4, keep: keep)
+    precondition(p.compact())
+    p.compactThresholdSession = .init()
+    p.show(.switcher(nil), 2, keep: keep)
+    precondition(!p.compact())
+  }
+SWIFT
+Dir.mktmpdir('dockfork-compact-threshold-') do |dir|
+  File.write("#{dir}/checks.swift", threshold_checks)
+  abort 'Compact threshold session checks failed' unless system('swift', "#{dir}/checks.swift")
+end
+puts 'Compact threshold sessions passed'
+exit if ARGV.include?('--compact-mode-only')
+
 header_visibility = block(view, '    private var effectiveShouldShowHeader: Bool')
 abort 'Header must use mode-resolved full-size placeholder preference' unless header_visibility.include?('resolvedAppearance.showFullSizeWindowlessPreviews')
 appearance = File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview.swift")

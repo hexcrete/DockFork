@@ -1,5 +1,11 @@
 # DockFork Internal Development History
 
+## Keep preview layout while open
+
+DockFork adds an opt-in switch under Appearance > Window Threshold. Dock previews, Cmd+Tab and the Window Switcher can keep their initial layout as windows appear or disappear. The panel still resizes. Opening a preview, switching apps or applying, changing or clearing a Space filter reevaluates the threshold using eligible windows before text search. Typing does not change the layout. Off by default.
+
+Focused checks covered threshold crossings, app changes, reopening, batch reconciliation, settings, keyboard routing and selection. The initial layout lock passed manual testing. Focused Space-filter checks covered changes of Space, same-Space membership updates and restoring the invocation scope. The user verified the Space-filter exception in the rebuilt development app. Source snapshot, signed binaries and running path matched.
+
 ## Upstream integration through 68e8202f
 
 Upstream added click-to-preview, live feature toggles, switcher scopes and opening delay, Compact list controls, Stage Manager window handling, widget improvements and website updates. The linked Compact list uses the preview width by default; unlink it to choose 100–800 points. Existing saved widths are not rewritten. Dock Click preview takes priority over cycling/hiding without replacing those assignments. Unmodified clicks without an eligible preview retain native behavior. Hide/New Window run only under configured shortcuts. Quick Switch chooses the first eligible window when its scope excludes the active one.

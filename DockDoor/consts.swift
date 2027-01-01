@@ -695,6 +695,7 @@ extension Defaults.Keys {
     static let windowSwitcherCompactThreshold = Key<Int>("windowSwitcherCompactThreshold", default: 0)
     static let dockPreviewCompactThreshold = Key<Int>("dockPreviewCompactThreshold", default: 0)
     static let cmdTabCompactThreshold = Key<Int>("cmdTabCompactThreshold", default: 0)
+    static let keepPreviewLayoutWhileOpen = Key<Bool>("keepPreviewLayoutWhileOpen", default: false)
     static let searchFuzziness = Key<Int>("searchFuzziness", default: 3)
     static let useClassicWindowOrdering = Key<Bool>("useClassicWindowOrdering", default: true)
     static let startPersistentSwitcherUnhighlighted = Key<Bool>("startPersistentSwitcherUnhighlighted", default: false)

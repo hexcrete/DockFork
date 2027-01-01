@@ -678,6 +678,25 @@ class PreviewStateCoordinator: ObservableObject {
 
     var onFrameRefreshNeeded: (() -> Void)?
     private var lastKnownBestGuessMonitor: NSScreen?
+    // Only the threshold uses the opening count. Sizing and selection always use live windows.
+    struct CompactThresholdSession {
+        enum Target: Equatable {
+            case dock(pid_t?), cmdTab(pid_t?), switcher(CGSSpaceID?)
+        }
+
+        private var target: Target?
+        private(set) var openingCount: Int?
+
+        mutating func begin(_ target: Target, count: Int, keepLayout: @autoclosure () -> Bool) {
+            guard self.target != target else { return }
+            self.target = target
+            openingCount = keepLayout() ? count : nil
+        }
+    }
+
+    var compactThresholdSession = CompactThresholdSession()
+    var compactThresholdCount: Int { compactThresholdSession.openingCount ?? windows.count }
+
     private var lastKnownDockPosition: DockPosition = .bottom
     private var visibilitySyncTasksByPID: [pid_t: Task<Void, Never>] = [:]
     private var activeFocusRefreshTask: Task<Void, Never>?
@@ -717,8 +736,7 @@ class PreviewStateCoordinator: ObservableObject {
         // If window switcher state changed and we have windows, recalculate dimensions
         if oldSwitcherState != windowSwitcherActive, !windows.isEmpty {
             if let monitor = lastKnownBestGuessMonitor {
-                let dockPosition = DockUtils.getDockPosition()
-                recomputeAndPublishDimensions(dockPosition: dockPosition, bestGuessMonitor: monitor)
+                recomputeAndPublishDimensions(dockPosition: lastKnownDockPosition, bestGuessMonitor: monitor)
             }
         }
 
@@ -1191,7 +1209,7 @@ class PreviewStateCoordinator: ObservableObject {
             return
         }
         if let monitor = lastKnownBestGuessMonitor {
-            recomputeAndPublishDimensions(dockPosition: DockUtils.getDockPosition(), bestGuessMonitor: monitor)
+            recomputeAndPublishDimensions(dockPosition: lastKnownDockPosition, bestGuessMonitor: monitor)
             onFrameRefreshNeeded?()
         }
         scheduleActiveFocusedWindowRefresh()
@@ -1345,8 +1363,8 @@ class PreviewStateCoordinator: ObservableObject {
         }
         let wouldUseCompactMode = WindowPreviewHoverContainer.usesCompactRows(
             isMockPreviewActive: isMockPreviewActive,
-            forceCompact: Defaults[.disableImagePreview],
-            windowCount: windows.count,
+            forceCompact: Defaults[.disableImagePreview] || SharedPreviewWindowCoordinator.activeInstance?.hasScreenRecordingPermission == false,
+            windowCount: compactThresholdCount,
             threshold: compactThreshold
         )
         let needsSwitcherChromeMeasurement = windowSwitcherActive && !wouldUseCompactMode && (

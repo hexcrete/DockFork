@@ -249,7 +249,7 @@ struct WindowPreviewHoverContainer: View {
         Self.usesCompactRows(
             isMockPreviewActive: mockPreviewActive,
             forceCompact: disableImagePreview || !hasScreenRecordingPermission,
-            windowCount: previewStateCoordinator.windows.count,
+            windowCount: previewStateCoordinator.compactThresholdCount,
             threshold: compactModeThreshold
         )
     }

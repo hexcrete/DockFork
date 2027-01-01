@@ -1330,6 +1330,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
             }
         }
         windowSwitcherCoordinator.pendingSpaceNavigation = nil
+        windowSwitcherCoordinator.compactThresholdSession = .init()
         pendingSpacesBarRefresh = nil
         spacesBarPreparedLayout = nil
         spaceFilterIntent = SpaceFilterIntent()
@@ -1606,6 +1607,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
                                  dockItemFrameOverride: CGRect? = nil)
     {
         guard canPresentPreviews else { return }
+        windowSwitcherCoordinator.compactThresholdSession = .init()
         currentDockPosition = dockPositionOverride ?? DockUtils.getDockPosition()
         let hostingView = NSHostingView(rootView: view)
 
@@ -2360,6 +2362,15 @@ final class SharedPreviewWindowCoordinator: NSPanel {
             let activeDockPosition = dockPositionOverride ?? DockUtils.getDockPosition()
             currentDockPosition = activeDockPosition
 
+            let pid = windows.first?.app.processIdentifier
+            let target: PreviewStateCoordinator.CompactThresholdSession.Target = if centeredHoverWindowState == .windowSwitcher || activeCustomOrigin != nil {
+                .switcher(windowSwitcherCoordinator.activeSpaceFilterID)
+            } else if activeDockPosition == .cmdTab {
+                .cmdTab(pid)
+            } else {
+                .dock(pid)
+            }
+            windowSwitcherCoordinator.compactThresholdSession.begin(target, count: windows.count, keepLayout: Defaults[.keepPreviewLayoutWhileOpen])
             windowSwitcherCoordinator.hasEmbeddedContent = embeddedContentType != .none
             windowSwitcherCoordinator.setWindows(windows, dockPosition: activeDockPosition, bestGuessMonitor: screen)
 
@@ -2448,8 +2459,12 @@ final class SharedPreviewWindowCoordinator: NSPanel {
         } else {
             Defaults[.dockPreviewCompactThreshold]
         }
-        let forcedCompact = Defaults[.disableImagePreview] || !hasScreenRecordingPermission
-        let isListViewMode = forcedCompact || (threshold > 0 && coordinator.windows.count >= threshold)
+        let isListViewMode = WindowPreviewHoverContainer.usesCompactRows(
+            isMockPreviewActive: false,
+            forceCompact: Defaults[.disableImagePreview] || !hasScreenRecordingPermission,
+            windowCount: coordinator.compactThresholdCount,
+            threshold: threshold
+        )
 
         // In compact lists, horizontal and vertical arrows both move sequentially.
         if isListViewMode {
@@ -3437,6 +3452,7 @@ final class SharedPreviewWindowCoordinator: NSPanel {
                 onWindowTap = nil
                 hideFullPreviewWindow()
                 searchWindow?.hideSearch()
+                windowSwitcherCoordinator.compactThresholdSession = .init()
                 windowSwitcherCoordinator.setWindows([], dockPosition: activeDockPosition, bestGuessMonitor: screen)
                 windowSwitcherCoordinator.setShowing(.both, toState: false)
 

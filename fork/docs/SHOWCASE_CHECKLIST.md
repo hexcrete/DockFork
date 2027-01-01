@@ -1,5 +1,7 @@
 # DockFork Showcase Capture Checklist
 
+Optional Compact Mode comparison: set Window Threshold to three for the mode being recorded. With **Keep preview layout while open** on, close one of three disposable windows. Show the list staying compact, then reopen with two windows to show the regular layout. In the Window Switcher, compare two Space filters on opposite sides of the threshold. Show that typing keeps the layout and clearing the Space filter reevaluates it. Compare with the default off. Capture pending.
+
 For Compact Mode comparisons, note whether list width follows preview width and which row spacing is used. When capturing DockFork cycling, use a preview trigger other than Click. Click-to-preview, the new Compact settings and Stage Manager support are upstream features, not new fork showcase entries.
 
 Internal media-planning document for maintainers, not a public feature guide. See [DockFork: Features and Improvements](../showcase/README.md) for the curated showcase. Historical capture setups below retain their original release references and approval states.

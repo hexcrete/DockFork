@@ -1096,6 +1096,15 @@ enum SettingsSearchCatalog {
             icon: "list.bullet"
         ),
         SettingsSearchItem(
+            id: "appearance.keepPreviewLayoutWhileOpen",
+            title: String(localized: "Keep preview layout while open"),
+            description: String(localized: "Prevent switching to or from Compact Mode when the number of windows changes while previews are open."),
+            keywords: ["compact", "threshold", "lock", "layout", "switcher", "dock", "cmd tab"],
+            tab: "Appearance",
+            section: String(localized: "Compact Mode (Titles Only)"),
+            icon: "list.bullet"
+        ),
+        SettingsSearchItem(
             id: "appearance.compactItemSize",
             title: String(localized: "Item Size"),
             keywords: ["compact", "item", "size", "row"],

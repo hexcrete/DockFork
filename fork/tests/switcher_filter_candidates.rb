@@ -38,7 +38,7 @@ struct Key<T> {let name:String}
 enum Defaults {static var values:[String:Any]=[:];static subscript<T>(_ key:Key<T>)->T {values[key.name] as! T}}
 SWIFT
 source+="extension SwitcherInvocationMode {\n"+block(File.read("#{root}/DockDoor/consts.swift"),'    var includesActiveWindow:')+"\n"+block(File.read("#{root}/DockDoor/consts.swift"),'    func excludesActiveApp(')+"\n}\n"
-bools=%w[excludeFrontmostAppFromSwitcher enableSpacesBar includeHiddenWindowsInSwitcher limitSwitcherToFrontmostApp showWindowsFromCurrentSpaceOnlyInSwitcher showWindowsFromCurrentMonitorOnlyInSwitcher showWindowlessAppsInSwitcher excludeWindowlessAppsFromCurrentMonitorSwitcherScopes excludeWindowlessAppsFromCurrentSpaceSwitcherScopes collapseNativeTabsIntoSingleWindow sortMinimizedToEnd]
+bools=%w[keepPreviewLayoutWhileOpen excludeFrontmostAppFromSwitcher enableSpacesBar includeHiddenWindowsInSwitcher limitSwitcherToFrontmostApp showWindowsFromCurrentSpaceOnlyInSwitcher showWindowsFromCurrentMonitorOnlyInSwitcher showWindowlessAppsInSwitcher excludeWindowlessAppsFromCurrentMonitorSwitcherScopes excludeWindowlessAppsFromCurrentSpaceSwitcherScopes collapseNativeTabsIntoSingleWindow sortMinimizedToEnd]
 source+="extension Key where T==Bool {\n"+bools.map{|s|"static var #{s}:Self {.init(name:\"#{s}\")}"}.join("\n")+"\n}\n"
 source+=<<~'SWIFT'
 extension Key where T==[String] {
@@ -93,8 +93,12 @@ source+=<<~'SWIFT'
 final class PreviewStateCoordinator {
  var windowSwitcherActive=true,minimizedOrHiddenOnly=false,excludedAppPID:pid_t?
 SWIFT
-source+=block(File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview Supporting/PreviewStateCoordinator.swift"),'    func setSwitcherScope(')+"\n"
+state_source=File.read("#{root}/DockDoor/Views/Hover Window/WindowPreview Supporting/PreviewStateCoordinator.swift")
+source+=block(state_source,'    func setSwitcherScope(')+"\n"
+source+=block(state_source,'    struct CompactThresholdSession')+"\n"
 source+=<<~'SWIFT'
+ var compactThresholdSession = CompactThresholdSession()
+ var activeSpaceFilterID:CGSSpaceID?
  var activeSpaceMembers:Set<PreviewWindowIdentity>?
  var preparedSpaceFilterCandidates:SwitcherFilterCandidates?
  var onSpaceFilterChanged:(()->Void)?,onFrameRefreshNeeded:(()->Void)?
@@ -128,13 +132,22 @@ source+=<<~'SWIFT'
   let state=SharedPreviewWindowCoordinator(),h=Harness(),c=state.windowSwitcherCoordinator
   h.installSpaceFilter(previewCoordinator:state,mode:.currentMonitorCurrentSpace,screen:NSScreen.current,dockPosition:.bottom)
   let one=Set([PreviewWindowIdentity(cache.windows[0])]),two=Set(cache.windows.dropFirst().map(PreviewWindowIdentity.init))
+  Defaults.values["keepPreviewLayoutWhileOpen"]=true
+  c.compactThresholdSession.begin(.switcher(nil),count:4,keepLayout:true)
+  c.activeSpaceFilterID=2
+  c.activeSpaceMembers=two;c.onSpaceFilterChanged?()
+  precondition(c.compactThresholdSession.openingCount==2)
+  c.activeSpaceMembers=Set(two.prefix(1));c.onSpaceFilterChanged?()
+  precondition(c.rows.count==1 && c.compactThresholdSession.openingCount==2)
   c.activeSpaceMembers=two;c.onSpaceFilterChanged?()
   precondition(c.rows.map(\.id)==[2,3],"Space membership must precede app grouping")
-  c.activeSpaceMembers=one;c.onSpaceFilterChanged?()
-  c.activeSpaceMembers=nil;c.onSpaceFilterChanged?()
+  c.activeSpaceFilterID=1;c.activeSpaceMembers=one;c.onSpaceFilterChanged?()
+  precondition(c.compactThresholdSession.openingCount==1)
+  c.activeSpaceFilterID=nil;c.activeSpaceMembers=nil;c.onSpaceFilterChanged?()
+  precondition(c.compactThresholdSession.openingCount==2,"Clear must use the restored invocation count, not the original opening count")
   precondition(c.rows.map(\.id)==[1,0],"Clear restores scoped invocation and placeholder")
   let collections=WindowUtil.collections,sorts=WindowUtil.sorts,groups=WindowUtil.groups,collapses=WindowUtil.collapses,spatial=WindowUtil.spaceReads
-  for _ in 0..<20 {for members:Set<PreviewWindowIdentity>? in [two,one,nil]{c.activeSpaceMembers=members;c.onSpaceFilterChanged?()}}
+  for _ in 0..<20 {for members:Set<PreviewWindowIdentity>? in [two,one,nil]{c.activeSpaceFilterID = members == two ? 2 : (members == one ? 1 : nil);c.activeSpaceMembers=members;c.onSpaceFilterChanged?()}}
   precondition(WindowUtil.collections==collections && WindowUtil.sorts==sorts && WindowUtil.groups==groups && WindowUtil.collapses==collapses && WindowUtil.spaceReads==spatial,"Warm filtering must not recollect, sort, group, collapse or query spatial scope")
   print("COUNT 60 warm filter transitions: collections=0, sorts=0, groups=0, native-tab passes=0, Space scope reads=0")
   cache.windows[1].image=99;c.activeSpaceMembers=two;c.onSpaceFilterChanged?()

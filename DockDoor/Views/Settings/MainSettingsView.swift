@@ -189,7 +189,7 @@ struct MainSettingsView: View {
                 Defaults.reset(.strictTitleBarGestureDetection)
                 Defaults.reset(.showControlsOnMinimizedHidden)
                 Defaults.reset(.centerOutOfViewSelections)
-                Defaults.reset(.compactModeWidth, .compactModeRowSpacing, .compactModeHideAppIcons, .switcherShowAppName)
+                Defaults.reset(.keepPreviewLayoutWhileOpen, .compactModeWidth, .compactModeRowSpacing, .compactModeHideAppIcons, .switcherShowAppName)
                 Defaults.reset(.enableDockPreviewDragging, .dockPreviewMouseFollowsFocusMode)
                 Defaults.reset(.dockPreviewSpaceNumberIndicatorPlacement, .switcherSpaceNumberIndicatorPlacement, .cmdTabSpaceNumberIndicatorPlacement)
                 Defaults[.movingResizingPostActionBehavior] = Defaults.Keys.movingResizingPostActionBehavior.defaultValue

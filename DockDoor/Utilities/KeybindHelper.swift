@@ -640,6 +640,8 @@ private class WindowSwitchingCoordinator {
                 coordinator.preparedSpaceFilterCandidates?.prepareInvocation(buildSwitcherWindows(mode: mode, sourceWindows: source))
             }
             let windows = coordinator.preparedSpaceFilterCandidates?.resolve(members: coordinator.activeSpaceMembers, windows: snapshot.windows) ?? []
+            // Use eligible rows before text search, and keep the count on same-Space refreshes.
+            coordinator.compactThresholdSession.begin(.switcher(coordinator.activeSpaceFilterID), count: windows.count, keepLayout: Defaults[.keepPreviewLayoutWhileOpen])
             applyRefreshedSwitcherWindows(windows, coordinator: coordinator, dockPosition: dockPosition, bestGuessMonitor: previewCoordinator.screen ?? screen)
             coordinator.onFrameRefreshNeeded?()
         }

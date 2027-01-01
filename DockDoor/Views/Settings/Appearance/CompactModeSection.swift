@@ -11,6 +11,7 @@ struct CompactModeSection: View {
     @Default(.windowSwitcherCompactThreshold) var windowSwitcherCompactThreshold
     @Default(.dockPreviewCompactThreshold) var dockPreviewCompactThreshold
     @Default(.cmdTabCompactThreshold) var cmdTabCompactThreshold
+    @Default(.keepPreviewLayoutWhileOpen) var keepPreviewLayoutWhileOpen
 
     @Default(.compactModeWidth) var compactModeWidth
     @Default(.enableHoverActionsInCompactMode) var enableHoverActionsInCompactMode
@@ -66,6 +67,10 @@ struct CompactModeSection: View {
                     description: "Switch to compact list in Cmd+Tab overlay when window count reaches threshold."
                 )
                 .settingsSearchTarget("appearance.compactThresholdCmdTab")
+
+                Toggle("Keep preview layout while open", isOn: $keepPreviewLayoutWhileOpen)
+                    .settingsAnnotation("Prevent switching to or from Compact Mode when the number of windows changes while previews are open.")
+                    .settingsSearchTarget("appearance.keepPreviewLayoutWhileOpen")
             }
         }
 
