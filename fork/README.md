@@ -10,6 +10,8 @@ The latest stable release is [DockFork 0.5.3](https://github.com/hexcrete/DockFo
 
 ## Developer Records
 
+Unpublished 0.6.0 candidate: [draft release notes](docs/RELEASE_BODY_0.6.0.md) and [verification record](docs/RELEASE_NOTES_0.6.0.md).
+
 These documents support maintenance and upstream contribution work; they are not introductory user guides.
 
 - [Internal development history](docs/CHANGES_AND_SHOWCASE.md): dated implementation, integration and validation notes, including superseded stages.
@@ -45,7 +47,7 @@ Routine builds use `--clean-old-builds`. After success, guarded cleanup removes 
 ./fork/package.sh --dev --optimized --clean-old-builds
 ```
 
-Development builds use the existing local Apple Development certificate, preserve the DockFork identity/preferences, gracefully replace the running instance and launch `fork/dist/dev/DockFork.app`. Verify that exact executable is running. With multiple certificates, select one using `--signing-identity CERTIFICATE_SHA1`; do not commit private identity details. Development builds are not release assets.
+Development builds use the existing local Apple Development certificate, preserve the DockFork identity/preferences, gracefully replace the running instance and launch `fork/dist/dev/DockFork.app`. Once the previous instance has exited, the script requests a fresh launch and checks for a single process at that exact executable path before reporting success or cleaning up old builds. With multiple certificates, select one using `--signing-identity CERTIFICATE_SHA1`; do not commit private identity details. Development builds are not release assets.
 
 The optional optimized mode retains Debug configuration and code paths but uses Swift `-O` with coverage disabled. `DockForkOptimizedDevelopment` identifies the mode in the installed Info.plist. Normal Debug uses the same identity and path. User comparison found optimized DockFork and upstream similarly smooth; this is not a matched two-source benchmark or measured FPS result.
 
@@ -53,7 +55,7 @@ The development snapshot includes tracked source changes but excludes untracked 
 
 ### Fork and Upstream Versions
 
-`version.json` records DockFork **0.5.1**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829, plus upstream main through `68e8202ffbb446b5bf2d0baa848c41988566a7b5` (includes 1.42.8 beta changes; not a new stable release). The [0.5.3 release](docs/RELEASE_NOTES_0.5.3.md) uses the package script's version override without changing the recorded fork version. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
+`version.json` records DockFork **0.6.0**, stable upstream **1.42.7** at 70ecc701966819693a1c6bd5509a657d2a07a829, plus upstream main through `68e8202ffbb446b5bf2d0baa848c41988566a7b5` (includes 1.42.8 beta changes; not a new stable release). The 0.6.0 package was built from `f3241789` using `--version 0.6.0`. The repository default now matches that build. See [Minimized Native Tabs](docs/CHANGES_AND_SHOWCASE.md#minimized-native-tabs) for the intentional difference from upstream.
 
 After a future merge, fetch upstream tags and select the newest published stable release contained in the merged history. Never label an unmerged release as the base or infer it from Xcode's project version. Run `ruby fork/packaging/tests/version_metadata_test.rb`. Packaging validates ancestry/tag identity and embeds version/base metadata in the isolated app and BUILD-METADATA.json for Support > Updates.
 
@@ -80,7 +82,7 @@ See [installation and signing limitations](packaging/INSTALL.md). Ad-hoc signing
 
 ## Optional Showcase Preset
 
-[DockFork-Showcase.json](presets/DockFork-Showcase.json) is the sanitized December 11 export prepared for 0.5.2 and reused unchanged in 0.5.3. Compared with 0.5.1, only the Dock and Cmd+Tab app-name styles changed from Shadowed to Default. It has 271 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
+[DockFork-Showcase.json](presets/DockFork-Showcase.json) is based on the sanitized December 11 export used for 0.5.2 and 0.5.3. The 0.6.0 candidate enables **Keep preview layout while open**, sets Dock **Mouse follows focus** to **Only when switching displays** and removes the obsolete `instantWindowSwitcher` entry. The preset retains its original export version (0.5.1), not the version of the app package. It has 272 preferences and 15 shortcut rows with generic IDs. It enables the global no-highlight option and keeps the auto-hidden Dock visible during previews; shortcut assignments are unchanged from 0.5.0. Debug logging is off, and export timestamps, file-dialog state, cached permissions and the restart flag are omitted.
 
 Import is optional and replaces settings: export a backup first. The original export and the presets attached to published releases are unchanged. No import or installation validation is implied.
 

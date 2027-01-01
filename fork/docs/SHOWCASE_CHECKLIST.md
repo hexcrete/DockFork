@@ -28,6 +28,8 @@ Published stable [0.5.1](https://github.com/hexcrete/DockFork/releases/tag/v0.5.
 
 The 0.5.1 showcase preset is the sanitized November 9 export: 271 preferences and 15 generic-ID shortcut rows. It enables the global no-highlight option and keeps an auto-hidden Dock visible during previews. For 0.5.0 captures, use the November 4 preset attached to that release. Import is optional and replaces settings; export a backup first. Capture selections and approval states remain unchanged.
 
+For 0.6.0 captures, the optional preset keeps preview layouts stable while open and enables Dock Mouse follows focus only across displays. Use apps with only disposable windows for Space moves on macOS 27.3 or later: the workaround can move unselected windows of the same app (`fc807199`).
+
 For 0.5.2 release captures, the December 11 preset uses Default rather than Shadowed app names in Dock and Cmd+Tab. No other showcase settings or capture statuses changed.
 
 ## Attribution Boundary

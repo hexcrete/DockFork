@@ -7,11 +7,14 @@ preset = JSON.parse(File.read(path))
 abort 'Unexpected backup envelope' unless preset.keys.sort == %w[app appVersion formatVersion settings]
 abort 'Unsupported backup format' unless preset['app'] == 'DockDoor' && preset['formatVersion'] == 1
 version = JSON.parse(File.read(File.join(root, 'fork/version.json'))).fetch('forkVersion')
-abort 'Preset version differs from planned release' unless preset['appVersion'] == version
+# A curated preset can retain its original export version across releases.
+export_version = preset.fetch('appVersion')
+abort 'Invalid preset export version' unless export_version.is_a?(String) && export_version.match?(/\A\d+\.\d+\.\d+\z/)
+abort 'Preset requires a newer release' if (export_version.split('.').map(&:to_i) <=> version.split('.').map(&:to_i)).positive?
 settings = preset.fetch('settings')
 abort 'Settings must be a dictionary' unless settings.is_a?(Hash)
 known = File.read(File.join(root, 'DockDoor/consts.swift')).scan(/Key(?:<[^\n]*?>)?\(\s*"([^"\n]+)"/).flatten
-retired = %w[persistentSwitcherShortcuts persistentSwitcherStartsUnfocused lastFocusedWindowShortcuts spacesBarDoNotFilterEmpty spacesBarPreferDetails spacesBarMinimumWidth spacesBarMaximumWidth showSpaceNumber showDockPreviewSpaceNumberIndicator showSwitcherSpaceNumberIndicator showCmdTabSpaceNumberIndicator]
+retired = %w[instantWindowSwitcher persistentSwitcherShortcuts persistentSwitcherStartsUnfocused lastFocusedWindowShortcuts spacesBarDoNotFilterEmpty spacesBarPreferDetails spacesBarMinimumWidth spacesBarMaximumWidth showSpaceNumber showDockPreviewSpaceNumberIndicator showSwitcherSpaceNumberIndicator showCmdTabSpaceNumberIndicator]
 abort "Retired preference keys: #{(settings.keys & retired).join(', ')}" unless (settings.keys & retired).empty?
 unknown = settings.keys - known
 abort "Unrecognized preference keys: #{unknown.join(', ')}" unless unknown.empty?

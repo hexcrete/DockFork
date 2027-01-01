@@ -1,5 +1,13 @@
 # DockFork Internal Development History
 
+## DockFork 0.6.0 candidate
+
+The [draft release notes](RELEASE_BODY_0.6.0.md) lead with the temporary app-wide Space move on macOS 27.3 and later. The [candidate record](RELEASE_NOTES_0.6.0.md) separates package checks from manual testing. The candidate is not published.
+
+The optional preset now keeps the preview layout stable while open and matches the switcher’s cross-display mouse behavior in Dock previews. It drops the obsolete instantWindowSwitcher setting without changing the 0.1-second delay. All other settings and shortcuts match 0.5.3. The app ZIP and source archive did not change.
+
+Development packaging only: after two launch failures with error -600, the logs showed macOS still referring to the previous process after it exited. The development installer requests a new instance after confirming shutdown and checks the executable path and process count before cleanup. Simulated launch cases and one signed rebuild and relaunch passed. This does not change application startup in the Release package.
+
 ## Writing Tools selection popup
 
 DockFork filters the small macOS Writing Tools selection control rather than showing it as a window of the editing app. The check is independent of the app, preserves the small-window preference and does not disable Writing Tools. It expects an untitled dialog without a Close button, one button and one image labeled Writing Tools in English or the current AppKit localization.

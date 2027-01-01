@@ -1661,9 +1661,49 @@ Coverage extends through 95f456118469dc7d9c61ae178e76f3866612acc8. The next ledg
 | [f82e44ea](https://github.com/hexcrete/DockFork/commit/f82e44ead0adf2c101aa91c7dd242f7209ba2ff6) | Adapt upstream Dock hover recovery to retry failed registrations without publishing partial observer state. | Fix | 3 |
 | [ec153526](https://github.com/hexcrete/DockFork/commit/ec153526799f2ea072d3fb7a0af5cc9e2a061c35) | Record the published 0.5.3 notes-only disclosure for macOS 27.3 Space moves. | Docs | 2 |
 | [fc807199](https://github.com/hexcrete/DockFork/commit/fc8071999d2edcf7f7889b24a5209d31da9eb44f) | Share the temporary macOS 27.3 app-wide move workaround across Space commands. | Fix | 11 |
+| [7e9ff9f8](https://github.com/ejbills/DockDoor/commit/7e9ff9f8250d8217ccdc9bc6ef3d077308cc023f) | chore: Update appcast with DockDoor v1.42.7 | Upstream | 1 |
+| [49930670](https://github.com/ejbills/DockDoor/commit/49930670f63586782445acbc6d86ae80f3010383) | chore: update changelog for 1.42.7 | Upstream | 1 |
+| [5585b2b3](https://github.com/ejbills/DockDoor/commit/5585b2b3f54f75be6450747edb9d5eb46c56e790) | feat: window switcher open delay slider | Upstream | 6 |
+| [7b50e820](https://github.com/ejbills/DockDoor/commit/7b50e8208e8719ef5aec246892e11f8b576c9b19) | fix: ignore small mouse nudges in the window switcher | Upstream | 4 |
+| [473e7487](https://github.com/ejbills/DockDoor/commit/473e74872a5a4cef1eeec1c38fb19670addfdfaf) | feat: option to apply the fullscreen app blacklist outside fullscreen | Upstream | 5 |
+| [7435ab88](https://github.com/ejbills/DockDoor/commit/7435ab88c82a3ca50165ee38cf5807db48f88f02) | feat: add a minimized/hidden only mode for alternate switcher shortcuts | Upstream | 4 |
+| [36696531](https://github.com/ejbills/DockDoor/commit/3669653186089bb10b987335f88d636f56c404fa) | feat: option to leave the active app out of the window switcher | Upstream | 7 |
+| [15bd903b](https://github.com/ejbills/DockDoor/commit/15bd903ba06de9c321fb04c2b298c9d613ed623f) | feat: let Cmd+Tab reach the system app switcher while a Dock preview is showing | Upstream | 1 |
+| [76b0a9bb](https://github.com/ejbills/DockDoor/commit/76b0a9bb4a39d6168d3ec85624de2d99968e0e2b) | fix: hide the selected app when pressing H in the window switcher | Upstream | 2 |
+| [e8830717](https://github.com/ejbills/DockDoor/commit/e8830717f9aee7c71412ae89c17955fac7bdd9a7) | fix: open the new window in the selected app when pressing N in the window switcher | Upstream | 3 |
+| [057de09d](https://github.com/ejbills/DockDoor/commit/057de09d53ea88411f9286619fce488e62bf641d) | fix: keep Control-click on a Dock icon from running the Dock click action | Upstream | 1 |
+| [5d2f55a7](https://github.com/ejbills/DockDoor/commit/5d2f55a779465d918f1eae987f318aacafc78ebf) | feat: use the Dock icon click and quit settings with Dock Previews turned off | Upstream | 1 |
+| [1213e694](https://github.com/ejbills/DockDoor/commit/1213e69487b23b1506f9d54620de66073f534262) | fix: count a window with native tabs as one window when ignoring single-window apps | Upstream | 3 |
+| [6603feeb](https://github.com/ejbills/DockDoor/commit/6603feeb315334d0c51833ad65176cf4d2688ae3) | feat: add an option to hide app icons in the compact list | Upstream | 5 |
+| [d3e73be9](https://github.com/ejbills/DockDoor/commit/d3e73be931036b402ba5727a94246d459a9bd46b) | feat: add a row spacing setting for the compact list | Upstream | 5 |
+| [240b4172](https://github.com/ejbills/DockDoor/commit/240b417272a0cc8f2c146d6aad42baf6fec73e02) | feat: add a width setting for the compact list | Upstream | 6 |
+| [0e888f32](https://github.com/ejbills/DockDoor/commit/0e888f326ca8b335352717e54ffae3a1c815d0b5) | feat: option to hide the app name in the window switcher | Upstream | 5 |
+| [0b6051e6](https://github.com/ejbills/DockDoor/commit/0b6051e6f028e4ba3abf47f7bfe1f5a1e01d120d) | fix: keep embedded titles readable over window previews | Upstream | 1 |
+| [0da0df2b](https://github.com/ejbills/DockDoor/commit/0da0df2b4861ce3e494691d89b499579fc4defd4) | fix: scroll a vertical Window Switcher only from its top and bottom edges | Upstream | 1 |
+| [742ee913](https://github.com/ejbills/DockDoor/commit/742ee913c7298de574ebfcabc82fa378f9104250) | feat: option to turn off dragging windows out of Dock previews | Upstream | 5 |
+| [b8e3438d](https://github.com/ejbills/DockDoor/commit/b8e3438dd721fe1ba6b67c9b9e79a0db6b4bea6b) | feat: mouse follows focus for Dock previews | Upstream | 5 |
+| [73432344](https://github.com/ejbills/DockDoor/commit/7343234460d778de6cb48f5d3928a10db8d371ee) | fix: make the menu bar menu follow the app appearance | Upstream | 1 |
+| [8a32ac8e](https://github.com/ejbills/DockDoor/commit/8a32ac8e66e226d47a1e8441163f399579f66176) | feat: add an upcoming events option to the calendar widget | Upstream | 12 |
+| [3a07a680](https://github.com/ejbills/DockDoor/commit/3a07a680eb29580ace51c6c4a5780f209ccd10a3) | feat: show the folder size in folder previews | Upstream | 4 |
+| [d8ae745e](https://github.com/ejbills/DockDoor/commit/d8ae745ee2a5c78110af2351a1dcb1ad1f24b2de) | chore: update localizable strings | Upstream | 1 |
+| [c9e41a64](https://github.com/ejbills/DockDoor/commit/c9e41a64a094ce335072ce03aee7914899ec769c) | chore: Update appcast with DockDoor beta v1.42.8b1 | Upstream | 1 |
+| [064f5204](https://github.com/ejbills/DockDoor/commit/064f520424e719387917ca3ff0807b16ac71e6c1) | feat: open Dock previews by clicking the Dock icon | Upstream | 7 |
+| [ce8607ec](https://github.com/ejbills/DockDoor/commit/ce8607ec5acbf9fd824e9b2cd257f3b737362604) | feat: apply settings changes without restarting | Upstream | 21 |
+| [1c662eeb](https://github.com/ejbills/DockDoor/commit/1c662eeb319c0e6383c95dea65c8ea1ea8bf4260) | chore: Update appcast with DockDoor beta v1.42.8b2 | Upstream | 1 |
+| [0f6df724](https://github.com/ejbills/DockDoor/commit/0f6df724aa621dc9287d67c7fb62ee79382ccce5) | fix: show Stage Manager windows in the switcher and Cmd+Tab | Upstream | 3 |
+| [d8608566](https://github.com/ejbills/DockDoor/commit/d86085663dd01472f7ce4fde19dba00723490066) | fix: keep full-size previews for Stage Manager windows | Upstream | 5 |
+| [e5cedae9](https://github.com/ejbills/DockDoor/commit/e5cedae95f42a4bc5a576babc4265bb0ad67fb32) | fix: retry the Dock hover subscription after it fails (#1788) | Upstream | 1 |
+| [a40566f9](https://github.com/ejbills/DockDoor/commit/a40566f9aff3021ad0ede84d602a075ddc64cf8e) | Remove AppDish footer link | Upstream | 7 |
+| [49758ef3](https://github.com/ejbills/DockDoor/commit/49758ef37a47774d59479db5448ce5436c7ce508) | feat: rebuild the homepage around the app icon door | Upstream | 24 |
+| [05c13d7e](https://github.com/ejbills/DockDoor/commit/05c13d7ef0d43506505273465103c1d1ed883951) | fix: stop returning visitors loading old site CSS and scripts | Upstream | 13 |
+| [cd8274c3](https://github.com/ejbills/DockDoor/commit/cd8274c3930c6dcd840af56ddd02e806ca1a5cf2) | docs: play the preview clip at the top of the README | Upstream | 2 |
+| [482ab522](https://github.com/ejbills/DockDoor/commit/482ab522a356f8245d5b65a8b8fba7670aaa2b4b) | docs: say DockDoor runs on Intel Macs and macOS 13 | Upstream | 3 |
+| [68e8202f](https://github.com/ejbills/DockDoor/commit/68e8202ffbb446b5bf2d0baa848c41988566a7b5) | docs: compare DockDoor with AltTab | Upstream | 2 |
 | [071f7894](https://github.com/hexcrete/DockFork/commit/071f7894b71860a0fcd35e3e5dbd4b68e47857f9) | Merge DockDoor through 68e8202f, integrating click-to-preview, live settings, Compact list sizing and Stage Manager support. | Merge | 96 |
 | [c6f9decc](https://github.com/hexcrete/DockFork/commit/c6f9decc4e8aee2a458a970bd8c369e02441b9ed) | Optionally hold the Compact Mode threshold count until reopening, changing apps or changing Space filters. | Feature | 15 |
 | [d4f8775f](https://github.com/hexcrete/DockFork/commit/d4f8775f082ffbb64eba5484582769c05aa7e029) | Use the measured row height for small Dock and Cmd+Tab placeholders under Dynamic Image Sizing. | Fix | 7 |
 | [d43a646b](https://github.com/hexcrete/DockFork/commit/d43a646b7e7a2dc4bd7a5164e02f0bccee162e51) | Exclude the macOS Writing Tools selection popup across apps while keeping other small windows eligible. | Fix | 12 |
+| [f3241789](https://github.com/hexcrete/DockFork/commit/f324178980f3bf237524703488576c9daf908e34) | Showcase window detection improvements and the optional preview layout lock. | Docs | 3 |
+| [1347b972](https://github.com/hexcrete/DockFork/commit/1347b9725e88219ea6c78d187cb8c4e692fd3c61) | Verify the new development instance at its expected path before removing old builds. | Packaging | 3 |
 
-Coverage extends through d43a646b7e7a2dc4bd7a5164e02f0bccee162e51. Record the showcase update after it has a commit.
+Coverage extends through 1347b9725e88219ea6c78d187cb8c4e692fd3c61. The 0.6.0 app was built from f324178980f3bf237524703488576c9daf908e34. The upstream rows record commits incorporated by the merge, not necessarily new features since 0.5.3. Some fixes were adapted individually before the merge.

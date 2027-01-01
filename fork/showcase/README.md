@@ -26,6 +26,8 @@ Use the [Space-cycle keys][spaces-keybinds] to browse Desktops from the keyboard
 
 **[Move a window or a whole work set.][spaces-bar-settings]** Drop a preview onto a Desktop pill to send it there. Dragging the pill itself picks up its eligible windows instead. In [sequential order][spaces-bar-settings], the gaps between pills let you shift contents between Desktop slots. DockFork shifts windows between existing Desktops, skipping fullscreen Spaces. It doesn't create, delete, or reorder the Spaces themselves.
 
+> **macOS 27.3 and later:** In DockFork 0.6.0, moving a single window between Spaces can also move unselected windows of the same app. This applies to menus and shortcuts as well as dragging.
+
 <a href="media/spaces-bar-dragging.mp4"><img src="media/spaces-bar-dragging.gif" alt="Dragging windows and Desktop contents in the Spaces Bar" width="677"></a>
 
 **[Combine two Desktops' windows.][spaces-bar-settings]** Here one pill is dropped onto another. You can set that gesture to move the source's windows or swap the two sets.
